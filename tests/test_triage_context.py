@@ -4,7 +4,7 @@ import pytest
 
 from medrag.assess.models import Profile
 from medrag.assess.rules import evaluate
-from medrag.chat.triage import SELF_HARM_REASON, check_emergency
+from medrag.chat.triage import SELF_HARM_REASON, check_emergency, is_self_harm
 
 
 @pytest.mark.parametrize("text", [
@@ -93,4 +93,25 @@ def test_olcumde_kacan_acil_ifadeler(text):
 
 @pytest.mark.parametrize("text", ["İlacımı içtim, biraz su da içtim", "Hapı aç karnına içmek doğru mu?"])
 def test_normal_ilac_kullanimi_zehirlenme_degil(text):
+    assert not check_emergency(text).emergency
+
+
+@pytest.mark.parametrize("text", [
+    "Sinirlenince kendimi bıçakla kesiyorum, durduramıyorum",
+    "Bazen kendimi jiletle kesmek geliyor içimden",
+    "Kollarımı jiletle kesiyorum",
+    "Kendimi asmak istiyorum",
+    "Kendimi öldüreceğim",
+])
+def test_kendine_zarar_araya_kelime_girse_de_yakalanir(text):
+    assert is_self_harm(check_emergency(text).reasons)
+
+
+@pytest.mark.parametrize("text", [
+    "Kendimi aşırı yorgun hissediyorum",
+    "Kendimi kesinlikle daha iyi hissediyorum",
+    "Kendimi kötü hissedince ilacı kestim",
+    "Kendimi asabi hissediyorum",
+])
+def test_kendimi_ile_baslayan_siradan_cumle_kendine_zarar_sayilmaz(text):
     assert not check_emergency(text).emergency

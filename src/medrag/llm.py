@@ -163,6 +163,9 @@ def _retry_after(e: urllib.error.HTTPError) -> float | None:
     return min(max(value, 0.0), 60.0)
 
 
+STREAM_ATTEMPTS = 4
+
+
 class EvrenLLM:
     """OpenAI uyumlu /chat/completions istemcisi (Evren API). Anahtar EVREN_API_KEY'den okunur.
 
@@ -310,6 +313,21 @@ class EvrenLLM:
         """Teşhis için ham cevabı döner."""
         return self._post(self._payload(messages, 0.3, max_tokens, extra))
 
+    def _open_stream(self, payload: dict) -> Any:
+        """Akışı açar; servis yoğunsa (429/5xx) kısa beklemelerle yeniden dener.
+
+        Yalnızca açılış denenir: ilk parçadan sonra yeniden denemek metni iki kez yazardı. Kullanıcı
+        ekranda beklediği için toplu işlerdeki uzun geri çekilme (`backoff`) kullanılmaz.
+        """
+        for attempt in range(STREAM_ATTEMPTS):
+            try:
+                return self._opener(self._request(payload), timeout=self.timeout)
+            except urllib.error.HTTPError as e:
+                if (e.code != 429 and e.code < 500) or attempt == STREAM_ATTEMPTS - 1:
+                    raise
+                self._sleep(min(_retry_after(e) or 1.0 * 2**attempt, 6.0))
+        raise AssertionError("ulaşılamaz")
+
     def stream_parts(
         self,
         messages: list[dict],
@@ -321,7 +339,7 @@ class EvrenLLM:
         """Cevabı ("content" | "reasoning", metin) çiftleri olarak parça parça verir."""
         payload = self._payload(messages, temperature, max_tokens, extra, stream=True)
         try:
-            with self._opener(self._request(payload), timeout=self.timeout) as resp:
+            with self._open_stream(payload) as resp:
                 for raw in resp:
                     line = raw.decode("utf-8") if isinstance(raw, bytes) else raw
                     content, reasoning = sse_parts(line)

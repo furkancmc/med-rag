@@ -22,8 +22,11 @@ RULES: list[tuple[str, str]] = [
     (
         "kendine zarar verme",
         (
-            r"intihar|kendimi (oldur|bitir|as|kes)|yasamak istemiyor|olmek ist|olumden bahset"
+            r"intihar|kendimi (oldur|bitir)|yasamak istemiyor|olmek ist|olumden bahset"
         r"|kendi(m|me|mi|ne|ni|si|sine|sini)? zarar|son vermek istiyorum|benden kurtul|yok olsam|hic dogmasaydim|veda (eder|mesaj)|esyalarini dagit|geride birakmak|kimseye yuk|asagi bak|acimi cek|endiselenmene gerek kalmayacak|uyanmak istemiyorum|acisi cekmeyecegim|ac. cekmeyecegim|canima kiy|hayatima son|bilegimi kes|olsem daha iyi|yasamanin anlami yok"
+        # Araya kelime girebilir ("kendimi bıçakla kesiyorum"); "aşırı", "asabi", "kesinlikle" fiil değildir.
+        r"|kendimi ((?!hiss)\w+ ){0,2}(kes(?!in)|as(mak|mayi|ar\b|ay|aca|sam|iyo|tim))"
+        r"|(kolumu|kollarimi|bilegimi|bileklerimi|bacagimi|bacaklarimi) (\w+ )?(kesiyo|kesmek|jiletl)"
         r"|uyuyup (hic )?uyanma|bir daha (hic )?uyanma|(hic )?uyanmasam|bensiz daha iyi"
         r"|herkes rahat eder|yok olmak istiyorum|kendimi yok|ben olmasam|kimse beni ozlemez"
         r"|herkes benden kurtulsa|varligim .{0,15}sorun|dayanacak gucum kalmadi|son kez konus|ben gidince|ilaclarini biriktir|yontem\w* (bile )?belirle"
