@@ -15,15 +15,14 @@ jobs:
       EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -e . playwright
+      - uses: ./.github/actions/kur
+      - run: pip install playwright
       - run: playwright install --with-deps chromium
       - name: Sunucuyu başlat
         run: |
           python -m medrag.api > server.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf localhost:8000/health && break; sleep 1; done
+          for i in $(seq 1 150); do curl -sf localhost:8000/ready && break; sleep 2; done
+          curl -sf localhost:8000/ready || { cat server.log; exit 1; }
       - run: python scripts/screens.py docs/screens
       - name: Görüntüleri commit'le
         run: |

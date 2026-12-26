@@ -88,3 +88,43 @@ def test_eval_cli_discovers_subcommands():
     ).stdout
     for cmd in ("gen", "run", "safety"):
         assert cmd in out
+
+
+def test_ready_eksigi_soyler_ve_yuklenince_acilir(monkeypatch, tmp_path):
+    import time
+
+    class FakeRetriever:
+        def search(self, query, k=5):
+            return []
+
+    monkeypatch.setenv("MEDRAG_LOCAL_INDEX_DIR", str(tmp_path / "indeks"))
+    monkeypatch.delenv("EVREN_API_KEY", raising=False)
+    deps.reset()
+    c = TestClient(create_app())
+    r = c.get("/ready")
+    assert r.status_code == 503 and r.json() == {"status": "api_key_missing"}
+    monkeypatch.setenv("EVREN_API_KEY", "k")
+    deps.reset()
+    assert c.get("/ready").json() == {"status": "index_missing"}
+    assert c.get("/health").status_code == 200  # süreç ayakta; yeniden başlatmak çözmez
+    (tmp_path / "indeks").mkdir()
+    (tmp_path / "indeks" / "meta.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("medrag.retrieve.load_retriever", lambda s: FakeRetriever())
+    assert c.get("/ready").json() == {"status": "loading"}
+    for _ in range(100):
+        if (r := c.get("/ready")).status_code == 200:
+            break
+        time.sleep(0.02)
+    assert r.json() == {"status": "ready"}
+    deps.reset()
+
+
+def test_isinma_ayari_acikken_uygulama_acilir_ve_yukler(monkeypatch):
+    calls = []
+    monkeypatch.setattr(deps, "start_warm_up", lambda: calls.append(1))
+    monkeypatch.setenv("MEDRAG_WARMUP", "1")
+    deps.reset()
+    with TestClient(create_app()) as c:
+        assert c.get("/health").status_code == 200
+    assert calls == [1]
+    deps.reset()

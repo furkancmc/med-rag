@@ -1,5 +1,4 @@
 import json
-import os
 import re
 import time
 import urllib.error
@@ -8,7 +7,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from .config import ConfigError
+from .config import ConfigError, evren_api_key
 
 
 class LLMError(RuntimeError):
@@ -187,7 +186,7 @@ class EvrenLLM:
     ):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model = model
-        self.api_key = api_key or os.environ.get("EVREN_API_KEY", "")
+        self.api_key = api_key or evren_api_key()
         self.extra_params = dict(extra_params or {})
         self.timeout = timeout
         self.max_retries = max(1, max_retries)

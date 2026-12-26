@@ -9,10 +9,11 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
-from medrag.config import Settings
+from medrag.config import Settings, active_embedding
 
 _lock = threading.RLock()  # fabrikalar birbirini çağırır (chat_service -> retriever); Lock kendini kilitlerdi
 _cache: dict[str, Any] = {}
+_warming = threading.Lock()
 
 
 @lru_cache
@@ -51,6 +52,40 @@ def get_chat_service():
 
 def is_ready() -> bool:
     return "retriever" in _cache
+
+
+def warm_up() -> None:
+    """İndeksi ve embedding modelini yükler: ilk kullanıcı beklemesin, eksik varsa açılışta görünsün."""
+    get_retriever().search("ısınma", 1)
+    _cache["warm"] = True
+
+
+def start_warm_up() -> None:
+    """`warm_up`'ı arka planda bir kez çalıştırır; sürüyorsa yenisini başlatmaz."""
+
+    def run() -> None:
+        try:
+            warm_up()
+        except Exception as e:  # noqa: BLE001 - ısınma hatası sunucuyu düşürmemeli
+            print(f"ısınma başarısız: {type(e).__name__}: {e}", flush=True)
+        finally:
+            _warming.release()
+
+    if _warming.acquire(blocking=False):
+        threading.Thread(target=run, name="medrag-warmup", daemon=True).start()
+
+
+def readiness() -> str:
+    """Sohbet cevap verebilir mi: `ready`, `loading` ya da eksik olan parça."""
+    settings = get_settings()
+    if not settings.evren_api_key:
+        return "api_key_missing"
+    if "warm" in _cache:
+        return "ready"
+    if not (active_embedding(settings)[2] / "meta.json").exists():
+        return "index_missing"
+    start_warm_up()
+    return "loading"
 
 
 def reset() -> None:

@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +15,9 @@ class Settings(BaseSettings):
     """
 
     model_config = SettingsConfigDict(env_file=".env", env_prefix="MEDRAG_", extra="ignore")
+
+    # Önek almaz; ortam değişkeni ya da .env. Loglara düşmesin diye repr'de görünmez.
+    evren_api_key: str = Field("", validation_alias="EVREN_API_KEY", repr=False)
 
     # --- Genel ---
     data_dir: Path = Path("data")
@@ -146,3 +150,8 @@ def active_embedding(settings: Settings) -> tuple[str, int, Path]:
 
 def get_settings() -> Settings:
     return Settings()
+
+
+def evren_api_key() -> str:
+    """Evren API anahtarı (ortam değişkeni, yoksa .env); tanımlı değilse boş metin."""
+    return Settings().evren_api_key

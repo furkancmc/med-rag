@@ -24,14 +24,12 @@ jobs:
       EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -e .
+      - uses: ./.github/actions/kur
       - name: API duman testi (/chat akışı)
         run: |
           python -m medrag.api > server.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          for i in $(seq 1 150); do curl -sf localhost:8000/ready && break; sleep 2; done
+          curl -sf localhost:8000/ready || { cat server.log; exit 1; }
           curl -sN -X POST localhost:8000/chat -H 'Content-Type: application/json' \
             -d '{"message":"Diyabetin belirtileri nelerdir?"}' | tee smoke.txt
           grep -q '"type": "sources"' smoke.txt
@@ -41,7 +39,9 @@ jobs:
         run: python -m medrag.eval safety
       - name: Model karşılaştırması
         if: ${{ inputs.compare_models }}
-        run: python -m medrag.eval models --models "${{ inputs.models }}"
+        env:
+          MODELS: ${{ inputs.models }}
+        run: python -m medrag.eval models --models "$MODELS"
       - name: Sonuçları commit'le
         if: ${{ always() }}
         run: |

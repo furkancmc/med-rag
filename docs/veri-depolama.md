@@ -1,19 +1,17 @@
-# Ham veri depolama (data/raw büyümesi)
+# Veri sürümleri
 
-Ölçüm (20.10.2026): `data/raw` çalışma ağacında ~35 MB, `.git` paketi ~20 MB. Haftalık `fetch-data.yml`
-her seferinde değişen dosyaları yeniden commit'ler; geçmiş her hafta büyür.
+Parça listesi (`chunks.jsonl`) ile embedding indeksi birbirine bağlıdır: metin değişince eski indeks yüklenmez. Bu
+yüzden ikisi ve üretildikleri ham veri tek bir GitHub Release paketinde (`medrag-veri.tgz`) birlikte durur.
 
-## Seçenekler
-| Seçenek | Artı | Eksi |
-|---|---|---|
-| Olduğu gibi (mevcut) | Dockerfile `COPY data/raw` basit, CI ek adım istemez | `.git` yıllık onlarca MB büyür |
-| GitHub Release asset (önerilen) | Geçmiş büyümez; her hafta yeni `data-YYYYMMDD` release | Dockerfile/CI indirme adımı gerekir |
-| Git LFS | Kod aynı kalır | Ücretsiz kota (1 GB bant/ay) Docker build'lerinde hızla dolar |
+- **Hangi sürüm kullanılıyor:** `src/medrag/data_release.json` (etiket, adres, sha256). Uygulama, Docker ve GitHub
+  işleri yalnızca bu sürümü indirir; sha256 tutmazsa kurulum durur.
+- **Kurma:** `python -m medrag.bundle fetch` (ham veri de gerekiyorsa `--raw`).
+- **Haftalık yenileme:** `fetch-data.yml` yeni bir `veri-...` release'i ve sabiti değiştiren bir dal üretir. Canlı
+  sürüm, o dalın PR'ı birleşene kadar değişmez. Geri dönmek için sabiti eski sürüme çevirmek yeter.
+- **Elle yayımlama:** `medrag.ingest build` → `medrag.index embed --backend local` → `medrag.bundle pack` →
+  `gh release create ETIKET medrag-veri.tgz --latest=false` → `medrag.bundle pin ETIKET medrag-veri.tgz` → commit.
 
-## Önerilen geçiş (kullanıcı onayıyla uygulanmalı; Docker build'i etkilediği için gözetimsiz yapılmadı)
-1. `fetch-data.yml`: `git add -f data/raw` yerine `tar -czf raw.tgz data/raw` + `gh release create data-$(date +%F) raw.tgz`.
-2. `Dockerfile`: `COPY data/raw` yerine build arg `RAW_URL` ile `curl -L $RAW_URL | tar -xz`.
-3. `data/raw` repodan `git rm -r --cached` ile çıkarılır (geçmişi küçültmek isteniyorsa `git filter-repo`, force-push gerektirir).
-4. Yedek: son release'ler 4 hafta saklanır.
+`fetch`, `data/chunks.jsonl` dosyasının üzerine yazar; `data/local/` altına kendi belgelerini koyduysan ardından
+`ingest build` ve `index embed` adımlarını yeniden çalıştır.
 
-Geçişe kadar mevcut düzen çalışır; veri değişmediğinde workflow commit atmaz (`git commit || exit 0`).
+`data/raw` git'te tarihsel başlangıç kopyası olarak duruyor; haftalık iş artık oraya commit atmaz, geçmiş büyümez.

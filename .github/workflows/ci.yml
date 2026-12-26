@@ -7,12 +7,33 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest -q
+
+  # İmajı derler ve ağsız açar: indeks ile model gerçekten imajın içinde mi? (LLM çağrısı yapılmaz.)
+  docker:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t medrag .
+      - name: Duman testi
+        run: |
+          docker run -d --name medrag --network none -e EVREN_API_KEY=sahte -e MEDRAG_WARMUP=1 medrag
+          get() { docker exec medrag python -c "import sys,urllib.request as u;r=u.urlopen('http://127.0.0.1:8000'+sys.argv[1],timeout=5);print(r.headers.get('content-security-policy') if len(sys.argv)>2 else r.read().decode()[:300])" "$@"; }
+          for i in $(seq 1 60); do get /ready 2>/dev/null && break; sleep 3; done
+          get /ready || { docker logs medrag; exit 1; }
+          get /api/meta/info
+          get / csp | grep default-src
+          docker stats --no-stream medrag

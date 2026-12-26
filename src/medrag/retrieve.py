@@ -7,7 +7,6 @@ geçersiz kılınabilir (değerlendirme bunu kullanır).
 """
 
 import logging
-import os
 import threading
 import time
 from collections.abc import Sequence
@@ -302,7 +301,7 @@ def expansion_completer(llm, max_tokens: int = EXPANSION_MAX_TOKENS):
 
 
 def load_retriever(settings: Settings) -> Retriever:
-    api_key = os.environ.get("EVREN_API_KEY")
+    api_key = settings.evren_api_key
     model, dimensions, index_dir = active_embedding(settings)
     if settings.embed_backend == "api" and not api_key:
         raise ConfigError("EVREN_API_KEY ortam değişkeni tanımlı değil")

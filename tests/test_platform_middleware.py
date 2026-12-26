@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
@@ -260,15 +259,21 @@ def test_streaming_sse_not_broken_by_middleware(monkeypatch):
     deps.reset()
 
 
-def test_warmup_loads_retriever_in_background(monkeypatch):
-    calls = []
-    monkeypatch.setattr("medrag.deps.get_retriever", lambda: calls.append(1))
-    done = pytest.importorskip("threading").Event()
-    monkeypatch.setattr("medrag.deps.get_retriever", lambda: (calls.append(1), done.set()))
-    middleware._start_warmup()
-    assert done.wait(2) and calls
-    monkeypatch.setattr("medrag.deps.get_retriever", lambda: 1 / 0)
-    middleware._start_warmup()  # hata fırlatmaz
+def test_isinma_arka_planda_yukler_ve_hatada_yeniden_denenebilir(monkeypatch):
+    import threading
+
+    def wait_idle():
+        assert deps._warming.acquire(timeout=2)
+        deps._warming.release()
+
+    done = threading.Event()
+    monkeypatch.setattr(deps, "warm_up", lambda: 1 / 0)
+    deps.start_warm_up()  # hata fırlatmaz
+    wait_idle()
+    monkeypatch.setattr(deps, "warm_up", done.set)
+    deps.start_warm_up()
+    assert done.wait(2)
+    wait_idle()
 
 
 def test_client_ip_ayri_baslik_satirlarinda_vekilin_ekledigini_alir():

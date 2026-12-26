@@ -8,13 +8,13 @@ görsel sohbet için `POST /v1/chat/completions` (OpenAI tarzı image_url içeri
 import base64
 import html
 import json
-import os
 import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 from typing import Any
 
+from medrag.config import evren_api_key
 from medrag.labs.interpret import (
     is_count_unit,
     match_test,
@@ -76,7 +76,7 @@ class VisionClient:
         timeout: int = 120,
     ):
         self.base = base_url.rstrip("/")
-        self.api_key = api_key or os.environ.get("EVREN_API_KEY", "")
+        self.api_key = api_key or evren_api_key()
         self.timeout = timeout
         self._post = post or self._http_post
 

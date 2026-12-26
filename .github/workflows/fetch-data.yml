@@ -1,25 +1,20 @@
 name: Veri çek
 
-# Tüm kaynakları (MedlinePlus, Vikipedi tr/en, Europe PMC, openFDA, NIH ODS, CDC) indirip data/raw altına
-# commit'ler, ardından chunks.jsonl üretir. Her pazar sabaha karşı (UTC) otomatik çalışır; elle de
-# çalıştırılabilir. Bir kaynağın hatası diğerlerini durdurmaz; sonda özet yazdırılır.
+# Tüm kaynakları indirir, parçalar, yalnızca değişen parçaların embedding'ini hesaplar ve hepsini tek bir
+# GitHub Release paketi (veri-YYYYAAGG) olarak yayımlar. Uygulama kendiliğinden yeni sürüme GEÇMEZ: sürüm
+# src/medrag/data_release.json ile sabittir. İş, yeni sabiti taşıyan bir dal açar; PR'ı siz açıp birleştirirsiniz.
+# Her pazar sabaha karşı (UTC) otomatik çalışır; elle de çalıştırılabilir.
 on:
   workflow_dispatch:
     inputs:
       sources:
         description: "Virgülle kaynaklar (all, medlineplus, wikipedia-tr, wikipedia-en, europepmc, openfda, nihods, cdc)"
         default: "all"
-      limit:
-        description: "Kaynak başına öğe sınırı (deneme için; boş = sınırsız)"
-        default: ""
       per_topic:
         description: "Europe PMC: konu başına makale"
         default: "3"
   schedule:
     - cron: "17 3 * * 0" # pazar 03:17 UTC
-  push:
-    branches: [ccr-fc8175dc-sqyb1k]
-    paths: [.github/workflows/fetch-data.yml]
 
 permissions:
   contents: write
@@ -31,13 +26,14 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -e .
+      - uses: ./.github/actions/kur
+      - name: Mevcut ham veriyi aç (başarısız kaynak eski haliyle kalsın)
+        run: |
+          python -m medrag.bundle fetch --raw
+          sha256sum data/chunks.jsonl > onceki.txt
       - name: Kaynakları indir (paralel; kaynak başına hata yalıtımlı)
         id: fetch
         continue-on-error: true
@@ -45,28 +41,35 @@ jobs:
           PYTHONUNBUFFERED: "1"
           OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}
           SOURCES: ${{ github.event.inputs.sources || 'all' }}
-          LIMIT: ${{ github.event.inputs.limit }}
           PER_TOPIC: ${{ github.event.inputs.per_topic || '3' }}
+        run: python -m medrag.ingest fetch --sources "$SOURCES" --per-topic "$PER_TOPIC"
+      - name: Parçala
+        id: build
         run: |
-          args=(--sources "$SOURCES" --per-topic "$PER_TOPIC")
-          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
-          python -m medrag.ingest fetch "${args[@]}"
-      - name: Parçala (chunks.jsonl)
-        if: ${{ !cancelled() }}
-        run: python -m medrag.ingest build
-      - name: Ham veriyi commit'le
-        if: ${{ !cancelled() }}
+          python -m medrag.ingest build
+          if sha256sum -c --quiet onceki.txt; then echo "degisti=0" >> "$GITHUB_OUTPUT"; else echo "degisti=1" >> "$GITHUB_OUTPUT"; fi
+      - name: İndeksi güncelle ve paketle
+        if: steps.build.outputs.degisti == '1'
         run: |
+          python -m medrag.index embed --backend local
+          python -m medrag.bundle pack --out medrag-veri.tgz
+      - name: Release ve sürüm dalı
+        if: steps.build.outputs.degisti == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="veri-$(date -u +%Y%m%d)-$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" medrag-veri.tgz --latest=false --title "Veri $TAG" --notes "Parçalar, BGE-M3 indeksi ve ham veri."
+          python -m medrag.bundle pin "$TAG" medrag-veri.tgz
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add -f data/raw
-          git commit -m "Ham tıbbi veri yenilendi" || exit 0
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          git switch -c "$TAG-dal"
+          git add src/medrag/data_release.json
+          git commit -m "Veri sürümü $TAG"
+          git push origin "$TAG-dal"
+          echo "Yeni sürüme geçmek için PR aç: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$TAG-dal?expand=1" >> "$GITHUB_STEP_SUMMARY"
       - name: Özet
         if: ${{ !cancelled() }}
         run: |
-          echo "### Veri çekme" >> "$GITHUB_STEP_SUMMARY"
           echo "indirme adımı: ${{ steps.fetch.outcome }} (success = tüm kaynaklar tamam)" >> "$GITHUB_STEP_SUMMARY"
-          for f in data/raw/*/*.jsonl; do echo "- $f: $(wc -l < "$f") satır" >> "$GITHUB_STEP_SUMMARY"; done
-          wc -l data/chunks.jsonl >> "$GITHUB_STEP_SUMMARY" || true
+          echo "veri değişti mi: ${{ steps.build.outputs.degisti }}" >> "$GITHUB_STEP_SUMMARY"

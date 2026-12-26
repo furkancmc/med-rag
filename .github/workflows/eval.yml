@@ -2,7 +2,7 @@ name: Arama değerlendirmesi
 
 # Evren API ile test soruları üretir (yoksa ya da istenirse) ve arama yöntemlerini karşılaştırır:
 # bm25, vektör, vektör + rerank (havuz 20/40), çoklu sorgu + vektör / rerank.
-# Sadece elle çalıştırılır. Önce "İndeks oluştur (API)" workflow'u bitmiş olmalı.
+# Sadece elle çalıştırılır. Parçalar ve indeks sabit veri sürümünden gelir (medrag.bundle).
 # Sonuçlar eval/results.md ve eval/results.json olarak commit'lenir (rerank/genişletme çağrılarının
 # çoğu başarısız olursa iş kırmızı biter, ama sonuçlar yine de commit'lenir).
 on:
@@ -55,11 +55,7 @@ jobs:
       MQ_ORIGINAL_WEIGHT: ${{ inputs.mq_original_weight }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -e .
-      - run: python -m medrag.ingest build
+      - uses: ./.github/actions/kur
       - name: Soruları üret
         if: ${{ inputs.regenerate || hashFiles('eval/queries.jsonl') == '' }}
         run: python -m medrag.eval gen --n "${N:-500}" --workers 16 --keep eval/queries.jsonl

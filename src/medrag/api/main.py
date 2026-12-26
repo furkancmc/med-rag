@@ -2,7 +2,8 @@ import importlib
 import json
 import pkgutil
 import re
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -48,8 +49,15 @@ def include_feature_routers(app: FastAPI) -> list[str]:
     return added
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if app.state.settings.warmup:
+        deps.start_warm_up()
+    yield
+
+
 def create_app(service: ChatService | None = None) -> FastAPI:
-    app = FastAPI(title="medrag", docs_url=None, redoc_url=None)
+    app = FastAPI(title="medrag", docs_url=None, redoc_url=None, lifespan=lifespan)
     if service is not None:
         app.dependency_overrides[deps.get_chat_service] = lambda: service
     middleware.install(app)
@@ -68,6 +76,12 @@ def create_app(service: ChatService | None = None) -> FastAPI:
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok", "ready": service is not None or deps.is_ready()}
+
+    @app.get("/ready")
+    def ready() -> JSONResponse:
+        """/health süreç ayakta mı, /ready sohbet cevap verebilir mi sorusunu yanıtlar."""
+        status = "ready" if service is not None else deps.readiness()
+        return JSONResponse({"status": status}, status_code=200 if status == "ready" else 503)
 
     @app.post("/chat")
     @app.post("/api/chat")

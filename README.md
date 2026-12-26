@@ -325,15 +325,17 @@ adresine erişimi.
 ```bash
 git clone https://github.com/furkancmc/med-rag && cd med-rag
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[dev,local,vision]"
 
 cp .env.example .env            # içine EVREN_API_KEY yaz (.env asla commit edilmez)
-python -m medrag.index embed --backend local           # arama indeksi, ilk seferde ~6 dk (GPU)
-python -m medrag.api                                   # http://localhost:8000
+python -m medrag.bundle fetch   # hazır parçalar + arama indeksi (sabit sürüm)
+python -m medrag.api            # http://localhost:8000; ilk soruda BGE-M3 modeli iner (~2,3 GB)
 ```
 
-- **Yerel embedding için** CUDA'lı PyTorch önerilir: `pip install torch --index-url https://download.pytorch.org/whl/cu124`
-  ve `pip install -e ".[local]"`.
+- **Ekran kartı varsa** `pip install -e` adımından önce CUDA'lı PyTorch kur:
+  `pip install torch --index-url https://download.pytorch.org/whl/cu126`. Kart yoksa arama CPU'da çalışır.
+- **İndeksi kendin üretmek** (veri ya da model değiştiyse): `python -m medrag.ingest build`, ardından
+  `python -m medrag.index embed --backend local`.
 - **API anahtarı olmadan arayüzü denemek:** `python scripts/dev_server.py` (sahte servis, gerçek çağrı yapmaz).
 - **Telefondan açmak:** Bilgisayar ve telefon aynı Wi-Fi'daysa telefona `http://<bilgisayarın-ip-adresi>:8000` yaz,
   "Ana ekrana ekle" ile PWA olarak ekle.
@@ -365,7 +367,7 @@ Ayarlar `MEDRAG_` önekli ortam değişkenleri ya da `.env` ile verilir (`.env.e
 | Uç nokta | Ne yapar |
 |---|---|
 | `GET /`, `/assess`, `/labs`, `/about` | Sayfalar |
-| `GET /health` | Sağlık kontrolü |
+| `GET /health`, `GET /ready` | Süreç ayakta mı; sohbet cevap verebilir mi (değilse 503 ve eksik parça) |
 | `POST /chat` (`/api/chat`) | `{message, history}` → akan cevap (SSE: `emergency`, `sources`, `token`, `verification`, `done`) |
 | `POST /api/assess/start`, `/api/assess/finish` | Belirti değerlendirme: sorular, sonra sonuç |
 | `GET /api/labs/tests`, `POST /api/labs/interpret` | Tahlil kataloğu ve yorumlama |
@@ -397,8 +399,9 @@ docker run -p 8000:8000 -e EVREN_API_KEY=... medrag
 docker compose up -d --build
 ```
 
-İmaj `python:3.12-slim` tabanlıdır, root olmayan kullanıcıyla çalışır ve `/health` ile sağlık kontrolü yapar. İçinde
-yerel embedding modeli yoktur; Docker CPU'da çalışacaksa `MEDRAG_EMBED_BACKEND=api` kullanılabilir.
+İmaj `python:3.12-slim` tabanlıdır, root olmayan kullanıcıyla çalışır. Arama indeksi ve BGE-M3 modeli
+imajın içindedir, açılışta bir şey indirilmez. `/health` sürecin ayakta olduğunu, `/ready` sohbetin cevap verebildiğini
+(anahtar, indeks ve model hazır) söyler.
 `deploy/` altında Render, Fly.io, Caddy ve systemd örnekleri var.
 
 ---
