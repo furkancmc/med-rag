@@ -13,10 +13,12 @@ router = APIRouter(prefix="/api/assess")
 
 def get_assess_llm():
     """Değerlendirme için ayrı model (MEDRAG_ASSESS_MODEL); testlerde override edilir."""
-    from medrag.llm import EvrenLLM
+    from medrag.llm import EvrenLLM, parse_extra_params
 
     settings = deps.get_settings()
-    return deps._once("assess_llm", lambda: EvrenLLM(settings.llm_api_url, settings.assess_model))
+    return deps._once("assess_llm", lambda: EvrenLLM(
+        settings.llm_api_url, settings.assess_model, extra_params=parse_extra_params(settings.assess_extra_params)
+    ))
 
 
 def get_assess_service(

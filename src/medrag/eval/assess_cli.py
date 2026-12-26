@@ -7,7 +7,7 @@ from pathlib import Path
 from medrag.assess.models import LEVEL_ORDER, Answer, FinishRequest, Profile, StartRequest
 from medrag.assess.service import AssessService
 from medrag.config import get_settings
-from medrag.llm import EvrenLLM
+from medrag.llm import EvrenLLM, parse_extra_params
 from medrag.retrieve import load_retriever
 
 from .assess_cases import CASES, Case
@@ -112,7 +112,7 @@ def format_report(rows: list[dict], model: str, stats: dict) -> str:
 def cmd_assess(args) -> None:
     settings = get_settings()
     model = args.model or settings.assess_model
-    llm = EvrenLLM(settings.llm_api_url, model)
+    llm = EvrenLLM(settings.llm_api_url, model, extra_params=parse_extra_params(settings.assess_extra_params))
     patient = EvrenLLM(settings.llm_api_url, model)
     # Embedding maliyeti nedeniyle varsayılan: kaynaksız (sahte) arama; --real-retriever ile gerçek indeks.
     if args.bm25:
