@@ -1,9 +1,8 @@
 import argparse
-import os
 import time
 from pathlib import Path
 
-from medrag.config import active_embedding, get_settings
+from medrag.config import active_embedding, evren_api_key, get_settings
 
 from .bm25 import BM25
 from .embed import ApiEmbedder
@@ -14,7 +13,7 @@ from .tokenize import tokenize
 def check_api(settings, chunks: list[dict]) -> None:
     from .embed import passage_text
 
-    api_key = os.environ.get("EVREN_API_KEY")
+    api_key = evren_api_key()
     if not api_key:
         raise SystemExit("EVREN_API_KEY tanımlı değil")
     for size, count in ((64, 1), (64, 6), (64, 12)):
@@ -44,7 +43,7 @@ def list_models(settings) -> None:
 
     req = urllib.request.Request(
         settings.llm_api_url.rstrip("/") + "/models",
-        headers={"Authorization": f"Bearer {os.environ.get('EVREN_API_KEY', '')}"},
+        headers={"Authorization": f"Bearer {evren_api_key()}"},
     )
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
@@ -74,7 +73,7 @@ def check_rerank(settings) -> None:
                 url,
                 data=json.dumps({**body, "model": model}).encode(),
                 headers={
-                    "Authorization": f"Bearer {os.environ.get('EVREN_API_KEY', '')}",
+                    "Authorization": f"Bearer {evren_api_key()}",
                     "Content-Type": "application/json",
                 },
             )
@@ -186,7 +185,7 @@ def main() -> None:
             batch = 512  # ilerleme/önbellek adımı; asıl GPU grup boyutunu embedder belirler
             index_dir = Path(args.index_dir) if args.index_dir else default_dir
         else:
-            api_key = os.environ.get("EVREN_API_KEY")
+            api_key = evren_api_key()
             if not api_key:
                 raise SystemExit("EVREN_API_KEY ortam değişkeni tanımlı değil")
             embedder = ApiEmbedder(

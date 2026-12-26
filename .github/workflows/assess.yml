@@ -20,14 +20,11 @@ jobs:
       EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -e .
+      - uses: ./.github/actions/kur
       - name: Senaryolar
-        run: |
-          if [ -n "${{ inputs.model }}" ]; then ARGS="--model ${{ inputs.model }}"; fi
-          python -m medrag.eval assess $ARGS
+        env:
+          MODEL: ${{ inputs.model }}
+        run: python -m medrag.eval assess ${MODEL:+--model "$MODEL"}
       - name: Sonuçları commit'le
         if: ${{ always() }}
         run: |

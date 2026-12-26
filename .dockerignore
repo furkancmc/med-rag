@@ -13,8 +13,7 @@ scripts
 **/*.pyc
 .pytest_cache
 .ruff_cache
-data/chunks.jsonl
-data/feedback
+data
 eval/*
 !eval/results.md
 !eval/safety_results.md

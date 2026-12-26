@@ -39,4 +39,4 @@ src = ["src", "tests"]
 "scripts/**" = ["SIM115", "ISC004", "B023", "RUF059"]  # tek seferlik ölçüm betikleri
 
 [tool.setuptools.package-data]
-medrag = ["web/*.html", "web/static/*", "web/static/**/*"]
+medrag = ["data_release.json", "web/*.html", "web/static/*", "web/static/**/*"]

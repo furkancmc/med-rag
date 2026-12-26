@@ -1,7 +1,7 @@
 # Barındırma örnekleri
 
 Ortak gereksinimler: `EVREN_API_KEY` ortam değişkeni (sır olarak girin), sunucudan
-`https://evren-llmapi.ssyz.org.tr` adresine çıkış erişimi, en az 1 GB bellek.
+`https://evren-llmapi.ssyz.org.tr` adresine çıkış erişimi, en az 4 GB bellek (BGE-M3 CPU'da çalışır; ölçülen kullanım ~2,7 GB).
 
 - `render.yaml`: Render (Docker). Sırları panelden girin.
 - `fly.toml`: Fly.io (`fly launch --no-deploy`, `fly secrets set EVREN_API_KEY=...`, `fly deploy`).

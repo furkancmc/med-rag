@@ -651,12 +651,11 @@ docker run -p 8000:8000 -e EVREN_API_KEY=... medrag
 docker compose up -d --build
 ```
 
-- `python:3.12-slim`, **root olmayan kullanıcı** (`medrag`, uid 10001), `HEALTHCHECK` (`/health`), uvicorn vekil başlığı ve erişim logu kapalı,
+- `python:3.12-slim`, **root olmayan kullanıcı** (`medrag`, uid 10001), `HEALTHCHECK` (`/ready`: anahtar, indeks ve model hazır), uvicorn vekil başlığı ve erişim logu kapalı,
   `PORT` ve `WEB_CONCURRENCY` ortam değişkenleriyle ayarlanır.
 - Doğrulama (17.10.2026): imaj derlendi; konteyner `healthy`; `/health`, `/`, `/assess`, `/labs`, `/about` 200;
   CSP başlığı ve `/api/meta/info` geliyor; kullanıcı `medrag`.
-- İmaja ham veri ve embedding indeksi girer; `chunks.jsonl` ilk açılışta üretilir. Bu yüzden `GET /api/meta/info`
-  içindeki kaynak sayıları ilk retriever yüklenene kadar boş görünebilir.
+- İmajda sabit sürümlü parçalar, indeks ve BGE-M3 modeli bulunur; açılışta indirme yapılmaz.
 - Geri bildirim `data/feedback/feedback.jsonl` dosyasına yazılır; kalıcı olması için bu klasöre bir volume bağlayın.
 - `deploy/` altında **Render** (`render.yaml`), **Fly.io** (`fly.toml`), VPS + **Caddy** (otomatik HTTPS,
   `Caddyfile`) ve **systemd** (`medrag.service`) örnekleri vardır. Sunucudan `evren-llmapi.ssyz.org.tr` adresine
@@ -671,17 +670,18 @@ docker compose up -d --build
 `evren-llmapi.ssyz.org.tr` adresine erişimi.
 
 ```bash
-git clone https://github.com/furkancmc/phone && cd phone
-git checkout ccr-fc8175dc-sqyb1k
+git clone https://github.com/furkancmc/med-rag && cd med-rag
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[dev,local,vision]"
 
-export EVREN_API_KEY=...        # ya da .env dosyasına yaz (gitignore'da); anahtarı asla commit etme
+cp .env.example .env            # içine EVREN_API_KEY yaz (gitignore'da); anahtarı asla commit etme
+python -m medrag.bundle fetch   # parçalar + indeks (sabit sürüm)
 python -m medrag.api            # http://localhost:8000
 ```
 
-İlk açılışta `data/raw` içindeki ham veriden `data/chunks.jsonl` kendiliğinden üretilir (birkaç saniye). Embedding
-indeksi (`data/index_bge_m3/`) git'e girmez; `python -m medrag.index embed --backend local` ile üretilir (~6 dk, GPU).
+Parça listesi (`data/chunks.jsonl`) ve embedding indeksi (`data/index_bge_m3/`) git'e girmez; birlikte sürümlenmiş
+Release paketinden gelir ([veri-depolama.md](veri-depolama.md)). Elle üretmek için `python -m medrag.ingest build` ve
+`python -m medrag.index embed --backend local`.
 
 **API anahtarı olmadan arayüzü denemek:** `python scripts/dev_server.py` (sahte servislerle; gerçek API çağrısı yapmaz).
 
@@ -732,6 +732,7 @@ Ayarlar `MEDRAG_` önekli ortam değişkenleri ya da `.env` ile verilir (`.env.e
 |---|---|
 | `GET /`, `/assess`, `/labs`, `/about` | Sayfalar |
 | `GET /health` | `{"status":"ok","ready":bool}`; `ready`, indeks ilk istekte yüklenince `true` |
+| `GET /ready` | 200 `{"status":"ready"}` ya da 503 (`loading`, `index_missing`, `api_key_missing`) |
 | `POST /chat` (`/api/chat`) | `{message, history}` → SSE ([olaylar](#8-sohbet-servisi)) |
 | `POST /api/assess/start` | Şikâyet + profil → kırmızı bayrak varsa `emergency`, yoksa 3–5 soru |
 | `POST /api/assess/finish` | Cevaplar → `level`, `summary`, `reasons`, `red_flags_to_watch`, `self_care`, `sources` |

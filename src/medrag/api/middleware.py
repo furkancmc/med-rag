@@ -272,7 +272,7 @@ def install(
     access_log: AccessLog | None = None,
     clock: Callable[[], float] = time.monotonic,
 ) -> None:
-    """Ara katmanı, metrikleri ve (isteğe bağlı) ısınmayı uygulamaya bağlar."""
+    """Ara katmanı, metrikleri uygulamaya bağlar."""
     settings = settings or Settings()
     metrics = Metrics()
     log = access_log or AccessLog(enabled=settings.access_log, log_client_ip=settings.log_client_ip)
@@ -281,19 +281,3 @@ def install(
     app.add_middleware(
         SecurityMiddleware, settings=settings, metrics=metrics, access_log=log, clock=clock
     )
-    if settings.warmup:
-        app.add_event_handler("startup", _start_warmup)
-
-
-def _start_warmup() -> None:
-    """İndeksi arka planda yükler; hata olursa sessizce geçer (ilk istek yeniden dener)."""
-
-    def run() -> None:
-        try:
-            from medrag import deps
-
-            deps.get_retriever()
-        except Exception as e:  # noqa: BLE001 - ısınma başarısızlığı açılışı engellememeli
-            print(f"ısınma atlandı: {type(e).__name__}")
-
-    threading.Thread(target=run, name="medrag-warmup", daemon=True).start()

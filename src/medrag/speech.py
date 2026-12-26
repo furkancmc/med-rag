@@ -6,11 +6,12 @@ API biçimi doğrulanmadığı için iki yol desteklenir: OpenAI uyumlu `/audio/
 
 import base64
 import json
-import os
 import urllib.error
 import urllib.request
 import uuid
 from collections.abc import Callable
+
+from medrag.config import evren_api_key
 
 AUDIO_TYPES = {"audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"}
 # "audio/x-wav", "audio/mp3" gibi yaygın takma adlar
@@ -144,7 +145,7 @@ class SpeechClient:
         self.language = language
         self.mode = mode
         self.timeout = timeout
-        self.api_key = api_key if api_key is not None else os.environ.get("EVREN_API_KEY", "")
+        self.api_key = api_key if api_key is not None else evren_api_key()
         self._post = post or _urlopen_post
 
     def _auth(self) -> dict:

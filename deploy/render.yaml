@@ -3,8 +3,8 @@ services:
     name: medrag
     runtime: docker
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /health
-    plan: starter
+    healthCheckPath: /ready
+    plan: pro # 4 GB; BGE-M3 CPU ölçümü ~2,7 GB
     envVars:
       - key: EVREN_API_KEY
         sync: false

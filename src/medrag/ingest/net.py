@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
-USER_AGENT = "medrag/0.1 (https://github.com/furkancmc/phone; egitim amacli RAG projesi)"
+USER_AGENT = "medrag/0.1 (https://github.com/furkancmc/med-rag; egitim amacli RAG projesi)"
 MAX_BACKOFF = 120  # saniye; Retry-After bundan büyükse kırpılır
 
 Get = Callable[[str], bytes]
