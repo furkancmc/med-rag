@@ -99,20 +99,44 @@ def test_classifier_runs_concurrently_with_retrieval():
     assert time.time() - start < 0.75  # ardışık olsaydı >= 0.8 s
 
 
-def test_classifier_timeout_does_not_block_answer():
-    gate = threading.Event()
+class Hang(Fake):
+    def __init__(self, reply="ACIL: EVET\nKENDINE_ZARAR: HAYIR"):
+        super().__init__(reply)
+        self.gate, self.reply = threading.Event(), reply
 
-    class Hang(Fake):
-        def complete(self, *a, **k):
-            gate.wait(5)
-            return "ACIL: EVET"
+    def complete(self, *a, **k):
+        self.gate.wait(5)
+        return self.reply
 
-    svc = make(SafetyClassifier(None, Hang()), timeout=0.2)
+
+def test_yavas_siniflandirici_cevabi_bekletmez_ama_uyarisi_kaybolmaz():
+    slow = Hang()
+    start, seen = time.time(), []
+    for ev in make(SafetyClassifier(None, slow), timeout=0.2).stream("Babaannem düştü, yürüyemiyor"):
+        if ev["type"] == "token" and not seen.count("token"):
+            assert time.time() - start < 1.5  # cevap sınıflandırıcıyı beklemedi
+            slow.gate.set()
+        seen.append(ev["type"])
+    assert seen.count("emergency") == 1 and seen[-1] == "done"
+
+
+def test_gec_gelen_kendine_zarar_sonucu_destek_metni_gosterir():
+    slow = Hang("ACIL: HAYIR\nKENDINE_ZARAR: EVET")
+    events = []
+    for ev in make(SafetyClassifier(None, slow), timeout=0.1).stream("soru"):
+        slow.gate.set()
+        events.append(ev)
+    assert [e["text"] for e in events if e["type"] == "emergency"] == [SELF_HARM_RESPONSE]
+
+
+def test_hic_donmeyen_siniflandirici_akisi_sonsuza_kadar_tutmaz():
+    slow = Hang()
+    svc = make(SafetyClassifier(None, slow), timeout=0.1)
+    svc.classifier_late = 0.2
     start = time.time()
     events = list(svc.stream("Grip nedir?"))
-    gate.set()
+    slow.gate.set()
     assert time.time() - start < 1.5 and events[-1]["type"] == "done"
-    assert "emergency" not in [e["type"] for e in events]
 
 
 def test_self_harm_by_rule_skips_model_and_retrieval():

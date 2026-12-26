@@ -83,7 +83,8 @@ class Settings(BaseSettings):
     guard_model: str = ""  # örn. qwen3-guard-4b; boşsa koruma modeli kullanılmaz (maliyet için kapalı)
     classifier_model: str = "deepseek-v4.1-flash"  # boş bırakılırsa LLM sınıflandırıcı kullanılmaz
     classifier_extra_params: str = '{"chat_template_kwargs": {"enable_thinking": false}}'
-    classifier_timeout_seconds: float = 8.0
+    classifier_timeout_seconds: float = 8.0  # cevaba başlamadan önce beklenen süre
+    classifier_late_seconds: float = 20.0  # geç kalan sonuç için cevap bittikten sonra ek bekleme
 
     # --- Belirti değerlendirme (iş akışı D) ---
     assess_model: str = "deepseek-v4.1-flash"

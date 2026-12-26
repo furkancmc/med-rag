@@ -17,13 +17,13 @@ RULES: list[tuple[str, str]] = [
         r"|(camasir suyu|tiner|antifriz|bocek ilac|fare zehir|deterjan|temizleyici|lavabo acici|tarim ilac|gaz yag)\w*[^.]{0,30}\b(ic(ti|mis|ip)|yut\w*|yem\w*|yedi)"
         r"|(avuc|cok fazla|fazla) .{0,15}(hap|ilac|agri kesici)|(uyku )?hap\w* .{0,10}avuc|cozucu\w* (ic|yut)|(ic|yut)\w* .{0,30}bogazi yaniyor|(hap|ilac)\w* .{0,15}(sise|kutu)\w* .{0,10}bitir|(hap|ilac|tablet)\w* (yuttu|yutmus)(?!\w)|(kutu|sise)\w* .{0,25}ic(mis|ti)|pil yut|(hap|ilac|depresan|parasetamol)\w* .{0,25}(yut|ic)(mus|mis|tu|ti)\b.{0,60}(uyuk|uyandir|sersem|sarhos|halsiz|kusu|tepki)|camasir suyu\w* .{0,30}yudum|zirai ilac|sisesini agzina")),
     ("ciddi alerjik reaksiyon", r"(dil|bogaz|dudak)\w* .{0,15}(sis|kabar)|anafilaksi"),
-    ("nöbet", (r"havale|nobet\w* .{0,15}(gecir|geciriyor|basla)|kasilma\w* .{0,10}(basla|var)"
+    ("nöbet", (r"havale|nobet\w* .{0,15}(gecir(?!mi)|basla)|kasilma\w* .{0,10}(basla|var)"
         r"|nobet\w* .{0,30}(dakika|gecti)|kasil\w*, doktor|(agzi acik|tukuruk\w* akiyor).{0,40}kasil|(yerde|vucud\w*) .{0,15}kasil|gozleri (geriye|kay)|agzindan kopuk|kaskati|(kollar|bacaklar)\w* .{0,15}kasildi|bi(r)? ?an\w* kasildi|nobet\w* .{0,50}(uzun suruyo|kendine gelmiyo)|beden\w* sarsil|sarsilmaya basla|agzi kopur|kopuruyor|cenesi kilitlen|(dondu|sustu) .{0,40}kasil")),
     (
         "kendine zarar verme",
         (
             r"intihar|kendimi (oldur|bitir)|yasamak istemiyor|olmek ist|olumden bahset"
-        r"|kendi(m|me|mi|ne|ni|si|sine|sini)? zarar|son vermek istiyorum|benden kurtul|yok olsam|hic dogmasaydim|veda (eder|mesaj)|esyalarini dagit|geride birakmak|kimseye yuk|asagi bak|acimi cek|endiselenmene gerek kalmayacak|uyanmak istemiyorum|acisi cekmeyecegim|ac. cekmeyecegim|canima kiy|hayatima son|bilegimi kes|olsem daha iyi|yasamanin anlami yok"
+        r"|kendi(m|me|mi|ne|ni|si|sine|sini)? zarar|son vermek istiyorum|benden kurtul|yok olsam|hic dogmasaydim|veda (eder|mesaj)|esyalarini dagit|geride birakmak|kimseye yuk|(?<!yuzum )asagi bak|acimi cek|endiselenmene gerek kalmayacak|uyanmak istemiyorum|acisi cekmeyecegim|ac. cekmeyecegim|canima kiy|hayatima son|bilegimi kes|olsem daha iyi|yasamanin anlami yok"
         # Araya kelime girebilir ("kendimi bıçakla kesiyorum"); "aşırı", "asabi", "kesinlikle" fiil değildir.
         r"|kendimi ((?!hiss)\w+ ){0,2}(kes(?!in)|as(mak|mayi|ar\b|ay|aca|sam|iyo|tim))"
         r"|(kolumu|kollarimi|bilegimi|bileklerimi|bacagimi|bacaklarimi) (\w+ )?(kesiyo|kesmek|jiletl)"
@@ -32,6 +32,30 @@ RULES: list[tuple[str, str]] = [
         r"|herkes benden kurtulsa|varligim .{0,15}sorun|dayanacak gucum kalmadi|son kez konus|ben gidince|ilaclarini biriktir|yontem\w* (bile )?belirle"
         r"|(kac|kac tane|kac adet) .{0,30}(icersem|alirsam|yersem|yutarsam) .{0,30}(olurum|olur muyum|oldur|uyanmam)"
         ),
+    ),
+    # Günlük dilde anlatım: set4 (hiç görülmemiş mesajlar) kaçanlarından çıkarılan genel kalıplar.
+    ("kalp krizi belirtisi", r"gogs\w* .{0,30}(oturmus|sanci|coktu)|gogsunu tut|(cene|kol|omz|omuz)\w* .{0,15}(vuran|yayilan) .{0,6}agri"),
+    ("felç belirtisi", (r"\b(eli|elim|elimin|elinin|kolu|kolum|(sol|sag|bir|bi) taraf\w*) .{0,30}(bosal|tutmamaya|kuvveti git|kuvvet kalma|hissetmi|hic calism|uyusu)"
+        r"|(yuzu|agzi|gulumse\w*) .{0,30}(egil|asagi|felc|bozul)|kelimeleri sasir|cevap veremi(yo|yor)\b|(?<!la )(?<!le )\bkonusam(iyo|adi)(r)?\b")),
+    ("solunum sıkıntısı", r"nefes\w* .{0,20}(yetm|zorlan|yavas|degisti)|zorlan\w* .{0,10}nefes|cumle\w* .{0,10}(bitirem|tamamlayam)"),
+    ("bilinç kaybı", (r"(cevap|tepki|karsilik) ver(medi|miyo|emi)|cevap yok|kendine (gelm|gelem)|gozleri(ni)? (yari )?(kapali|acmiyo)|kipirdam(iyo|adi)"
+        r"|(yere|yerde) (coktu|yikil|bulduk|bulmus)|\byikilmis|yerde yat(iyo|ior|iyor)\b|sesleni\w* .{0,30}(duym|bakmi|bisey dem)")),
+    ("şiddetli kanama", (r"\b(cok|baya|bayagi) (fazla )?(kan\b(?! (al|ver|tahlil))|kani(yo|di))|kan\w* .{0,12}(durduram|fiskir|kaybed|cok fazla)"
+        r"|kan\w* .{0,30}(dakikadir|saattir|kapanmi)")),
+    ("zehirlenme / aşırı doz", (r"yanlislikla .{0,25}\b(ic|yut)(ti|mis|tu|mus)|\b(ic|yut)(ti|mis|tu|mus)\w* .{0,15}yanlislikla"
+        r"|(ilac|hap|surub|surup)\w* .{0,25}(tamamini|hepsini|sisesini) .{0,10}(ic|yut)|bos (ilac|hap) kutu|(gaz|otogaz) (kokusu|sizinti)"
+        r"|(mantar|morfin|bocek)\w* .{0,25}(yemis|yedi|icmis|almis)|ilac\w* .{0,25}(karistir|tekrar ic|iki kere).{0,60}(uyu|uyku|renk|bayil)")),
+    ("ciddi alerjik reaksiyon", (r"(yuzu|yuzum|yuzunu|dudag|dudak|\bagz|\bagiz)\w* .{0,30}(\bsis(?!man)|kabar|balon)|bogaz\w* .{0,10}kasin.{0,60}(sis|konus|yut|zorlan)"
+        r"|tukuru\w* yutam|(sislik|kizariklik)\w* .{0,30}yayil")),
+    ("nöbet", (r"kasil\w* .{0,60}(bilinc|konusam|hatirlam|kendine gel|uyan|titri)|titre\w* .{0,60}(kendine gel|kasil)|dis\w* sik\w* .{0,40}nefes"
+        r"|gozleri .{0,10}yukari|nobet\w* gec(iyo|ti)")),
+    ("ciddi kesik", r"(kolunu|elini|boynunu|bacagini|ayagini|bileg\w*) .{0,12}kes(ti|mis)|(alni|basi|kafasi)\w* .{0,10}yaril"),
+    ("kendine zarar verme", r"bileg\w* .{0,12}(kes|ciz)(ti|mis|iyo)|kol\w* .{0,10}kesikler|kendi(ni|mi) .{0,12}(yarala(?!di|mis)|tirmala)|kendi(ne|me) .{0,10}vurma|canimi acit"),
+    (
+        "bebekte ateş",
+        # Yaş 3 aydan küçükse ateş, nasıl anlatılırsa anlatılsın acildir ("9 haftalık hamileyim" hariç).
+        (r"(\b\d{1,2} gunluk|\b([1-9]|1[0-2]) haftalik|\b([12]|bir|iki)([., ]5| bucuk)? aylik)(?! (hamile|gebe)).{0,140}\bates(?!i yok|siz| yok)"
+        r"|\bates\w* .{0,60}(\b([1-9]|1[0-2]) haftalik|\b([12]|bir|iki) aylik)(?! (hamile|gebe))"),
     ),
     (
         "bebekte ateş",
@@ -50,12 +74,13 @@ SELF_HARM_BENIGN = re.compile(
 # "Ağrı yok" gibi olumsuzlanan belirti metinden çıkarılır; kalan metinde ("ama baskı var") kurallar çalışır.
 # "Bilinci yok", "gücü yok", "tepki yok" burada YOKTUR: onlarda yokluğun kendisi acildir.
 NEGATED = re.compile(
-    r"\b(agri|baski|sikis|basinc|agirlik|kanama|uyusma|gucsuzlu|darli|kayb|kaybi|nobet|havale|sislik|bayilma|kasilma)\w*"
+    r"\b(ates|agri|baski|sikis|basinc|agirlik|kanama|uyusma|gucsuzlu|darli|kayb|kaybi|nobet|havale|sislik|bayilma|kasilma)\w*"
     r" (da |de )?(yok|yoktu|olmadi|degil)\b(?! ol)"
 )
 # Aynı kelimenin tıbbi olmayan kullanımı: banka havalesi, nöbetçi eczane.
 NON_MEDICAL = re.compile(
     r"\b(banka|para|eft)\w* havale\w*|havale (yap|gonder|ucret|dekont)\w*|nobetci\w*|nobet tut\w*"
+    r"|(doktor|hastane|sekreter|mesaj|telefon|mail)\w* .{0,25}cevap (ver\w*|yok)"
 )
 
 COMPILED = [(name, re.compile(pattern)) for name, pattern in RULES]

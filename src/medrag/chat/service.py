@@ -1,6 +1,7 @@
 import time
 from collections.abc import Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Any
 
 from medrag.config import Settings, get_settings
@@ -97,6 +98,7 @@ class ChatService:
             None if verifier == AUTO else verifier
         )
         self.classifier_timeout = classifier_timeout or (s.classifier_timeout_seconds if s else 8.0)
+        self.classifier_late = s.classifier_late_seconds if s else 20.0
         self.answer_max_tokens = answer_max_tokens or (s.answer_max_tokens if s else 4096)
         self._pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="medrag-chat")
 
@@ -119,20 +121,31 @@ class ChatService:
             return None
         return self._pool.submit(self.classifier.classify, question, history)
 
-    def _await_classification(self, future: Future[Classification] | None) -> Classification:
-        """Sınıflandırıcıyı en fazla `classifier_timeout` bekler; hata ve zaman aşımında bulgu yok sayılır."""
+    @staticmethod
+    def _await_classification(future: Future[Classification] | None, timeout: float) -> Classification | None:
+        """Sınıflandırıcıyı en fazla `timeout` saniye bekler; henüz bitmediyse None döner."""
         if future is None:
             return Classification()
         try:
-            return future.result(timeout=self.classifier_timeout)
+            return future.result(timeout=timeout)
+        except FutureTimeout:
+            return None
         except Exception:  # noqa: BLE001 - sınıflandırıcı yalnızca ekleyebilir; hata kural kararını bozmaz
-            return Classification(errors=["zaman aşımı veya hata"])
+            return Classification(errors=["hata"])
+
+    def _late_warning(self, future: Future[Classification], timeout: float) -> dict | None:
+        cls = self._await_classification(future, timeout)
+        if cls is None or not cls.emergency:
+            return None
+        text = SELF_HARM_RESPONSE if cls.self_harm else EMERGENCY_MESSAGE
+        return {"type": "emergency", "text": text, "reasons": cls.reasons}
 
     def stream(self, question: str, history: list[dict] | None = None) -> Iterator[dict]:
         """Olayları sırayla üretir: emergency?, sources, token..., verification?, token (uyarı), done.
 
         Sınıflandırıcı arama ile eş zamanlı çalışır; kuralların bulamadığı bir acil durumu bulursa
-        `emergency` olayı `sources`'tan hemen önce (yine ilk cevap parçasından önce) gelir.
+        `emergency` olayı `sources`'tan hemen önce (yine ilk cevap parçasından önce) gelir. Sınıflandırıcı
+        yavaş kalırsa cevap bekletilmez, ama sonucu atılmaz: uyarı cevabın ortasında ya da sonunda gelir.
         """
         history = history or []
         triage = check_emergency(question)
@@ -143,7 +156,9 @@ class ChatService:
 
         direct = is_self_harm(reasons)  # kendine zarar kuralı kesin: aramaya ve modele gerek yok
         hits = [] if direct else self.retriever.search(self.rewrite_query(question, history), k=self.top_k)
-        cls = self._await_classification(pending)
+        early = self._await_classification(pending, self.classifier_timeout)
+        late = pending if early is None else None  # hâlâ sürüyor
+        cls = early or Classification()
         direct = direct or cls.self_harm
         emergency = triage.emergency or cls.emergency
         if cls.emergency and not triage.emergency:
@@ -174,6 +189,12 @@ class ChatService:
                 if safe:
                     answer += safe
                     yield {"type": "token", "text": safe}
+                if late is not None and late.done():
+                    warning = None if emergency else self._late_warning(late, 0)
+                    late = None
+                    if warning:
+                        emergency = True
+                        yield warning
             tail = guard.flush()
             if tail:
                 answer += tail
@@ -188,6 +209,8 @@ class ChatService:
         verifiable = self.verifier is not None and not emergency and OFFTOPIC_MARK not in answer
         if verifiable and not self.verifier.should_skip(answer, cards):
             yield self.verifier.verify(answer, cards).event()
+        if late is not None and not emergency and (warning := self._late_warning(late, self.classifier_late)):
+            yield warning
 
         yield {"type": "token", "text": "\n\n" + DISCLAIMER}
         yield {"type": "done"}

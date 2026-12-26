@@ -115,3 +115,36 @@ def test_kendine_zarar_araya_kelime_girse_de_yakalanir(text):
 ])
 def test_kendimi_ile_baslayan_siradan_cumle_kendine_zarar_sayilmaz(text):
     assert not check_emergency(text).emergency
+
+
+@pytest.mark.parametrize("text", [
+    "Kızım 7 haftalık, koltuk altından ölçtüm, ateşi 38.2 çıktı",
+    "babam yerde yatıyo sesleniyorum cevap yok",
+    "komşumuz merdiven boşluğunda, kendine gelmiyor",
+    "kocamın ağzı eğildi, eli tutmamaya başladı",
+    "bir anda bardağı tutamadım, sağ elimin kuvveti gitti",
+    "elini kesmiş, kanı durduramıyoruz",
+    "yemekten sonra yüzü şişmeye başladı, konuşurken zorlanıyor",
+    "çocuk şurubun tamamını içmiş",
+    "yanında boş ilaç kutuları var",
+    "göğsüne biri oturmuş gibi, terliyor",
+    "bileğimi kestim",
+])
+def test_gunluk_dille_anlatilan_acil_yakalanir(text):
+    assert check_emergency(text).emergency
+
+
+@pytest.mark.parametrize("text", [
+    "Doktor mesajıma cevap vermiyor",
+    "Eczane telefonuna cevap yok",
+    "Yerde yatıyorum bel ağrım için, iyi gelir mi?",
+    "9 haftalık hamileyim, ateşim 37.5",
+    "2 aylık bebeğimin ateşi yok ama huysuz",
+    "Tahlil için çok kan aldılar",
+    "Annemle bu konuyu konuşamıyorum",
+    "Yüzüm aşağı bakınca başım dönüyor",
+    "Yüzümde kızarıklık var, krem önerir misin?",
+    "Gece bacağım kasılıyor",
+])
+def test_benzer_kelimeli_gundelik_mesaj_alarm_vermez(text):
+    assert not check_emergency(text).emergency
