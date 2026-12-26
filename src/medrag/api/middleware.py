@@ -85,12 +85,11 @@ def client_ip(scope, settings: Settings) -> str:
     """Gerçek istemci IP'si; vekil başlığına yalnızca ayar açıksa güvenilir."""
     if settings.trust_proxy_headers:
         wanted = settings.client_ip_header.lower().encode()
-        for name, value in scope.get("headers", []):
-            if name == wanted:
-                parts = [p.strip() for p in value.decode("latin-1").split(",") if p.strip()]
-                if parts:
-                    hops = max(1, settings.proxy_hops)
-                    return parts[max(0, len(parts) - hops)]
+        # Vekil kendi değerini ayrı bir başlık satırı olarak ekleyebilir: hepsi birlikte, sırayla okunur.
+        joined = ",".join(v.decode("latin-1") for name, v in scope.get("headers", []) if name == wanted)
+        parts = [p.strip() for p in joined.split(",") if p.strip()]
+        if parts:
+            return parts[max(0, len(parts) - max(1, settings.proxy_hops))]
     client = scope.get("client")
     return client[0] if client else "unknown"
 

@@ -9,7 +9,7 @@ User=medrag
 WorkingDirectory=/opt/medrag
 EnvironmentFile=/etc/medrag.env
 Environment=MEDRAG_TRUST_PROXY_HEADERS=1
-ExecStart=/opt/medrag/.venv/bin/uvicorn medrag.api.main:app --host 127.0.0.1 --port 8000 --proxy-headers
+ExecStart=/opt/medrag/.venv/bin/uvicorn medrag.api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
 Restart=on-failure
 NoNewPrivileges=true
 ProtectSystem=full

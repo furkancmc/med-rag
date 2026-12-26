@@ -3,7 +3,7 @@
    - sayfalar (HTML gezinmeleri): önce ağ, olmazsa önbellek, o da yoksa çevrimdışı sayfası
    - /api/*, /chat, GET dışındaki istekler ve başka kökenler: ASLA önbelleğe alınmaz / yakalanmaz
    Sürüm değişince eski önbellekler silinir. */
-const VERSION = "v2";
+const VERSION = "v3"; // v2 önbelleği adreste soru metni (?q=) taşıyabiliyordu; sürüm değişince silinir
 const STATIC_CACHE = "medrag-static-" + VERSION;
 const PAGE_CACHE = "medrag-pages-" + VERSION;
 const PRECACHE = [
@@ -52,10 +52,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) { const copy = res.clone(); caches.open(PAGE_CACHE).then((c) => c.put(req, copy)); }
+          if (res.ok) { const copy = res.clone(); caches.open(PAGE_CACHE).then((c) => c.put(url.pathname, copy)); }
           return res;
         })
-        .catch(async () => (await caches.match(req)) || new Response(OFFLINE_HTML, { headers: { "Content-Type": "text/html; charset=utf-8" } }))
+        .catch(async () => (await caches.match(url.pathname)) || new Response(OFFLINE_HTML, { headers: { "Content-Type": "text/html; charset=utf-8" } }))
     );
   }
 });

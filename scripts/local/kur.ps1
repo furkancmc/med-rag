@@ -5,4 +5,4 @@ python -m venv .venv
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 Write-Host "Kurulum tamam. Baslatmak icin:"
 Write-Host '  $env:EVREN_API_KEY="..."   # anahtarini buraya yaz'
-Write-Host '  $env:PYTHONPATH="src"; .\.venv\Scripts\uvicorn medrag.api.main:app --host 0.0.0.0 --port 8000'
+Write-Host '  $env:PYTHONPATH="src"; .\.venv\Scripts\python -m medrag.api'

@@ -302,8 +302,16 @@
     return ok;
   }
   async function sendFeedback(m, rating) {
+    const body = { rating, page: "chat" };
+    // Soru ve cevap sağlık bilgisi içerebilir: yalnızca olumsuz oyda ve açık onayla gönderilir.
+    if (rating === -1 && await M.confirmDialog(
+      "Ne yanlış gitti, görelim mi?",
+      "İsterseniz bu soru ve cevap, hatayı düzeltebilmemiz için sunucuda saklanır. Adınız ya da IP adresiniz kaydedilmez.",
+      "Soru ve cevabı paylaş", "Yalnızca oyumu gönder")) {
+      Object.assign(body, { share_content: true, question: m.question || "", answer: (m.text || "").slice(0, 4000) });
+    }
     try {
-      await M.postJSON("/api/feedback", { rating, page: "chat", question: m.question || "", answer: (m.text || "").slice(0, 4000) });
+      await M.postJSON("/api/feedback", body);
       M.toast("Geri bildiriminiz için teşekkürler");
     } catch (err) {
       if (err.status === 404) M.toast("Teşekkürler");
@@ -443,10 +451,9 @@
   messages = load();
   renderAll();
   setBusy(false);
-  const q = new URLSearchParams(location.search).get("q");
+  const q = M.takePrefill();
   if (q) {
-    input.value = q.slice(0, 2000);
-    history.replaceState(null, "", location.pathname);
+    input.value = q;
     autoGrow();
     input.focus();
   }

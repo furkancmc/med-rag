@@ -35,7 +35,9 @@ def client():
 
 
 # --- geri bildirim ---
-def test_feedback_persists_without_ip(env):
+def test_feedback_persists_without_ip(env, monkeypatch):
+    monkeypatch.setenv("MEDRAG_ADMIN_CODE", "yonetici")
+    deps.reset()
     c = client()
     r = c.post(
         "/api/feedback",
@@ -47,7 +49,7 @@ def test_feedback_persists_without_ip(env):
     rec = json.loads(lines[0])
     assert rec["rating"] == 1 and rec["page"] == "chat" and rec["comment"] == "iyi" and rec["ts"]
     assert "ip" not in rec and "client" not in rec and len(lines) == 2
-    s = c.get("/api/feedback/summary").json()
+    s = c.get("/api/feedback/summary", headers={"X-Admin-Code": "yonetici"}).json()
     assert s["total"] == 2 and s["ratings"] == {"up": 1, "down": 1}
     assert s["pages"]["assess"] == {"down": 1}
 
@@ -72,11 +74,24 @@ def test_feedback_rotation(env, monkeypatch):
     assert (d / "feedback.jsonl").stat().st_size <= 300
 
 
-def test_feedback_summary_protected_with_access_code(env, monkeypatch):
-    monkeypatch.setenv("MEDRAG_ACCESS_CODE", "kod")
+def test_feedback_soru_ve_cevap_yalnizca_onayla_saklanir(env):
     c = client()
-    assert c.get("/api/feedback/summary").status_code == 401
-    assert c.get("/api/feedback/summary", headers={"X-Access-Code": "kod"}).status_code == 200
+    body = {"rating": -1, "page": "chat", "question": "gizli soru", "answer": "gizli cevap"}
+    c.post("/api/feedback", json=body)
+    c.post("/api/feedback", json={**body, "share_content": True})
+    lines = (env / "feedback" / "feedback.jsonl").read_text(encoding="utf-8").splitlines()
+    assert "gizli" not in lines[0]
+    assert json.loads(lines[1])["question"] == "gizli soru"
+
+
+@pytest.mark.parametrize("path", ["/api/feedback/summary", "/api/meta/metrics"])
+def test_yonetici_uclari_kod_tanimsizken_kapali(env, monkeypatch, path):
+    assert client().get(path).status_code == 403
+    assert client().get(path, headers={"X-Admin-Code": ""}).status_code == 403
+    monkeypatch.setenv("MEDRAG_ADMIN_CODE", "yonetici")
+    deps.reset()
+    assert client().get(path, headers={"X-Admin-Code": "yanlis"}).status_code == 403
+    assert client().get(path, headers={"X-Admin-Code": "yonetici"}).status_code == 200
 
 
 # --- meta ---

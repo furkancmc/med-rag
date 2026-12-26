@@ -255,3 +255,11 @@ def test_with_model_keeps_url_and_key():
     llm = EvrenLLM("http://x/v1", "a", api_key="K", timeout=9)
     other = llm.with_model("b", timeout=3)
     assert other.model == "b" and other.url == llm.url and other.api_key == "K" and other.timeout == 3
+
+
+def test_beklenmeyen_cevap_hatasi_icerigi_sizdirmaz():
+    from medrag.llm import LLMError, parse_completion
+
+    with pytest.raises(LLMError) as e:
+        parse_completion({"output": "hastanın gizli bilgisi"})
+    assert "gizli" not in str(e.value) and "output" in str(e.value)

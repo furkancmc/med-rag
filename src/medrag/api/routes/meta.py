@@ -1,4 +1,4 @@
-"""GET /api/meta/info (herkese açık) ve GET /api/meta/metrics (erişim koduyla korunur)."""
+"""GET /api/meta/info (herkese açık) ve GET /api/meta/metrics (yönetici koduyla korunur)."""
 
 import json
 import re
@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from medrag import deps
+from medrag.api.admin import require_admin
 from medrag.config import Settings
 
 router = APIRouter(prefix="/api/meta")
@@ -107,7 +108,7 @@ def info(settings: Annotated[Settings, Depends(deps.get_settings)]) -> dict:
     }
 
 
-@router.get("/metrics")
+@router.get("/metrics", dependencies=[Depends(require_admin)])
 def metrics(request: Request) -> dict:
     m = getattr(request.app.state, "metrics", None)
     return m.snapshot() if m else {}

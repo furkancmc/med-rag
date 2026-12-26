@@ -68,3 +68,10 @@ def test_manifest_is_valid_json_file():
     from medrag.api.main import STATIC_DIR
 
     json.loads((STATIC_DIR / "manifest.webmanifest").read_text(encoding="utf-8"))
+
+
+def test_sayfalar_soruyu_adrese_yazmaz():
+    from medrag.api.main import WEB_DIR
+
+    for path in [*WEB_DIR.glob("*.html"), *WEB_DIR.glob("static/*.js")]:
+        assert "/?q=" not in path.read_text(encoding="utf-8"), path.name

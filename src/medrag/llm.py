@@ -141,7 +141,9 @@ def parse_completion(data: dict) -> Completion:
         choice = data["choices"][0]
         message = choice["message"]
     except (KeyError, IndexError, TypeError) as e:
-        raise LLMError(f"Beklenmeyen LLM cevabı: {str(data)[:200]}") from e
+        # İçerik yazılmaz: hata metni loga gider, cevap sağlık bilgisi taşıyabilir.
+        shape = sorted(data) if isinstance(data, dict) else type(data).__name__
+        raise LLMError(f"Beklenmeyen LLM cevabı (alanlar: {shape})") from e
     usage = data.get("usage") or {}
     routed = (usage.get("evren") or {}).get("routed_model") if isinstance(usage, dict) else None
     return Completion(
