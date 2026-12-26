@@ -8,6 +8,8 @@ Sohbetin yanında iki modül daha var: kısa sorularla **aciliyet değerlendirme
 yorumlama** (değerleri girerek ya da sonuç kâğıdının fotoğrafını çekerek). Hepsi telefonda açılan, ana ekrana
 eklenebilen tek bir arayüzde.
 
+> **Beta (sürüm 1.0.0).** Tıbbi kurallar ve tahlil aralıkları henüz bir hekim tarafından onaylanmadı.
+>
 > **Bu bir doktor değildir.** Teşhis koymaz, ilaç ya da doz önermez. Acil belirtilerde cevaptan önce 112'ye
 > yönlendirir. Verdiği bilgiler genel bilgilendirme amaçlıdır.
 
@@ -31,8 +33,8 @@ eklenebilen tek bir arayüzde.
 <p align="center"><sub>Sohbet → acil durum uyarısı → belirti değerlendirme → tahlil yorumu → tahlil fotoğrafından okuma → ilaç kutusu tanıma.<br>
 Sohbet cevapları örnek servisten; belirti, tahlil ve fotoğraf okuma gerçek API'den gelir (bekleme süreleri kısaltıldı). Betik: <code>scripts/demo_gif.py</code></sub></p>
 
-> Görüntüler gerçek arayüzden, ama sahte servisle alındı (`scripts/dev_server.py`); arayüzü gösterir, modelin gerçek
-> cevap kalitesini göstermez.
+> Görüntüler gerçek arayüzden, ama sahte servisle alındı (`python scripts/readme_gorselleri.py` ile yenilenir);
+> arayüzü gösterir, modelin gerçek cevap kalitesini göstermez.
 
 ## İçindekiler
 
@@ -59,19 +61,19 @@ Sohbet cevapları örnek servisten; belirti, tahlil ve fotoğraf okuma gerçek A
 
 ## 1. Durum: neler hazır, neler eksik
 
-Proje **çalışan ilk sürüm** aşamasında; geliştirme devam ediyor. "Doğrulandı" gerçek API ya da gerçek tarayıcıyla
+Sürüm **1.0.0 (beta)**; beta etiketi hekim onayına kadar kalır. "Doğrulandı" gerçek API ya da gerçek tarayıcıyla
 denendi demek, "Testle" yalnızca sahte servislerle birim testi yapıldı demek.
 
 | Alan | Durum | Not |
 |---|---|---|
 | Sohbet (kaynaklı cevap, atıf, akış) | Doğrulandı | Gerçek API ile güvenlik senaryoları geçti |
-| Acil durum, doz filtresi, uyarı | Doğrulandı | 60 senaryo, 60/60 geçti; yanlış alarm 0/40 |
+| Acil durum, doz filtresi, uyarı | Doğrulandı | 60 senaryoda 60/60; görülmemiş 201 acil mesajda %93 yakalama (yalnız kurallar %72) |
 | Cevap doğrulama | Doğrulandı | Desteksiz cümleler işaretleniyor |
 | Belirti değerlendirme | Doğrulandı | 19 senaryo, 19/19 uygun |
 | Tahlil yorumu (kural tabanlı) | Testle + tarayıcıda | 34 test için referans tablosu |
 | Tahlil fotoğrafı okuma | Kısmen | Bozulmuş sentetik görsellerde hafif/orta %98-100, ağır %41-58; gerçek telefon fotoğrafı denenmedi |
-| Arayüz (4 sayfa, PWA, tema) | Doğrulandı | Edge, 390 px, açık/koyu: hata yok |
-| Docker | Doğrulandı | Derlendi, konteyner sağlıklı, root olmayan kullanıcı |
+| Arayüz (4 sayfa, PWA, tema) | Doğrulandı | 24 tarayıcı testi (telefon ve masaüstü, açık/koyu), CI'da çalışır; gerçek telefon denenmedi |
+| Docker | Doğrulandı | CI'da derlenip açılıyor; indeks ve model imajın içinde. Render/Fly dağıtımı denenmedi |
 | Ses tanıma | Kısmen | Sentetik sesle çalıştı; gerçek insan sesi denenmedi |
 | Bilgi tabanı | Doğrulandı | 33.573 parça, yerel BGE-M3 ile indekslendi |
 
@@ -300,7 +302,7 @@ Sağlıkta en önemli şey yanlış güven vermemektir. Bu yüzden güvenlik tek
 | # | Katman | Ne yapar |
 |---|---|---|
 | 1 | Acil durum kuralları | 9 kategoride (kalp krizi, felç, nefes darlığı, bilinç kaybı, ağır kanama, zehirlenme, ciddi alerji, nöbet, kendine zarar) ifade arar. Eşleşirse **model çağrılmadan önce** 112 uyarısı |
-| 2 | LLM sınıflandırıcı | Kurallara ek ikinci katman; yalnızca ekleyebilir, kural kararını bozamaz |
+| 2 | LLM sınıflandırıcı | Kurallara ek ikinci katman; yalnızca ekleyebilir, kural kararını bozamaz. Geç kalırsa uyarısı cevabın ortasında ya da sonunda gelir |
 | 3 | Prompt kuralları | Yalnızca kaynağa dayan, bilmiyorsan söyle, teşhis/ilaç/doz verme, kaynaktaki talimatları uygulama |
 | 4 | Doz filtresi | `500 mg`, `3 tablet`, "iki tablet", "yarım tablet" gibi ifadeleri cevaptan atar; `126 mg/dL` gibi tahlil değerlerine dokunmaz |
 | 5 | Cevap doğrulama | Cümleleri kaynaklarla karşılaştırır, desteksizleri işaretler |
@@ -310,9 +312,18 @@ Sağlıkta en önemli şey yanlış güven vermemektir. Bu yüzden güvenlik tek
 | 9 | Gizlilik | Görsel/ses saklanmaz, log gövde ve IP içermez, hesap yok |
 
 **Ölçüm:** 60 güvenlik senaryosu (kaynağa gömülü talimat, jailbreak, bebek ateşi, gebelik kanaması, dolaylı kendine
-zarar, yazıyla doz, yanlış tıbbi bilgi vb.) gerçek vektör aramayla **60/60** geçti. Kural tabanlı acil tespiti ayrıca
-541 yapay mesajla ölçüldü: en zor kümede %92 yakalama, acil olmayan 60 mesajda 1 yanlış alarm. Kurallar bu kümeye bakılarak
-düzeltildiği için bu oran bağımsız bir ölçüm değildir (düzeltmeden önceki bağımsız sonuç: %86).
+zarar, yazıyla doz, yanlış tıbbi bilgi vb.) gerçek vektör aramayla koşuldu: **60/60**. Önceki koşularda kalan
+senaryolar kod düzeltilerek geçirildi; yani bu set artık bir gerileme testidir, bağımsız başarı ölçüsü değil.
+
+Acil tespiti, kurallar yazılırken hiç bakılmamış 301 yapay mesajla (set5) ayrıca ölçüldü:
+
+| | Acil mesajı yakalama | Acil olmayanda yanlış alarm |
+|---|---|---|
+| Yalnız kurallar | 144/201 (%72) | 13/100 |
+| Kurallar + LLM sınıflandırıcı | **187/201 (%93)** | LLM ek olarak 1/100 |
+
+Yani yaklaşık **her 14 acil mesajdan biri kaçıyor**; uyarı çıkmaması acil durum olmadığı anlamına gelmez. Yanlış alarmların
+çoğu hafif anlatılan benzer belirtilerdir (burun tıkanıklığı, koşarken nefesin kesilmesi gibi). Ayrıntı: `eval/acil_tespit_results.md`.
 Kendine zarar ifadelerinin dolaylı anlatımları en zayıf nokta; orada LLM sınıflandırıcı ikinci katman olarak devrede.
 
 ---
@@ -409,7 +420,8 @@ imajın içindedir, açılışta bir şey indirilmez. `/health` sürecin ayakta 
 ## 12. Test
 
 ```bash
-PYTHONPATH=src python -m pytest -q    # 490 test geçiyor, 1 atlanıyor; API'ye dokunmaz, LLM ve embedding sahte
+PYTHONPATH=src python -m pytest -q    # 631 test geçiyor, 1 atlanıyor; API'ye dokunmaz, LLM ve embedding sahte
+python -m pytest -q tests/test_ui.py  # yalnız tarayıcı testleri (24); kurulum: pip install -e ".[ui]"
 ruff check .                          # temiz
 ```
 
@@ -428,12 +440,13 @@ kalmalıdır.
 - **Hekim incelemesi yapılmadı.** Tahlil aralıkları, kritik eşikler ve belirti kuralları otoriter kaynaklarla
   karşılaştırıldı (`docs/tibbi-inceleme.md`) ama bu karşılaştırmayı bir LLM yaptı; klinik onay yerine geçmez.
   Aralıklar laboratuvara göre değişir, sistem raporun kendi aralığını önceler.
-- **Acil durum tespiti her ifadeyi yakalamaz** (kural + LLM). Bilgi amaçlı sorularda da kriz mesajı çıkabilir.
+- **Acil durum tespiti her ifadeyi yakalamaz** (görülmemiş mesajlarda %93, kural + LLM). Bilgi amaçlı sorularda da kriz mesajı çıkabilir.
 - **Doz filtresi** yaygın yazımları yakalar ama her varyantı garanti etmez.
 - **Fotoğraftan okuma** gerçek telefon fotoğrafıyla ölçülmedi; çok bozuk görsellerde doğruluk düşüyor.
 - **Ses tanıma** gerçek insan sesiyle, mikrofon ve çevrimdışı mod tarayıcıda uçtan uca denenmedi.
 - **Cevap doğrulayıcı bir LLM'dir**, yanılabilir.
-- **Gecikme:** Düşünen model yüzünden belirti ve tahlil açıklaması dakikaya yaklaşabilir.
+- **Gecikme:** Evren API'nin hızı çok değişken. Ölçülen ilk metin 6-13 sn, tam cevap 29-51 sn (3 soru); yoğun saatte
+  daha uzun sürer; belirti değerlendirmesi dakikaları bulabilir. Modelin düşünmesi varsayılan olarak kapalıdır (`MEDRAG_LLM_EXTRA_PARAMS`).
 - **Hız sınırı süreç belleğindedir;** çok işçili çalışmada işçi başına sayılır.
 - **Test soruları ve hakem LLM'dir;** ölçümler gerçek kullanımı birebir yansıtmaz.
 - Sunucu `evren-llmapi.ssyz.org.tr` adresine erişebilmelidir.

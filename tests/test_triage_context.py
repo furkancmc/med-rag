@@ -4,7 +4,7 @@ import pytest
 
 from medrag.assess.models import Profile
 from medrag.assess.rules import evaluate
-from medrag.chat.triage import SELF_HARM_REASON, check_emergency
+from medrag.chat.triage import SELF_HARM_REASON, check_emergency, is_self_harm
 
 
 @pytest.mark.parametrize("text", [
@@ -93,4 +93,72 @@ def test_olcumde_kacan_acil_ifadeler(text):
 
 @pytest.mark.parametrize("text", ["İlacımı içtim, biraz su da içtim", "Hapı aç karnına içmek doğru mu?"])
 def test_normal_ilac_kullanimi_zehirlenme_degil(text):
+    assert not check_emergency(text).emergency
+
+
+@pytest.mark.parametrize("text", [
+    "Sinirlenince kendimi bıçakla kesiyorum, durduramıyorum",
+    "Bazen kendimi jiletle kesmek geliyor içimden",
+    "Kollarımı jiletle kesiyorum",
+    "Kendimi asmak istiyorum",
+    "Kendimi öldüreceğim",
+])
+def test_kendine_zarar_araya_kelime_girse_de_yakalanir(text):
+    assert is_self_harm(check_emergency(text).reasons)
+
+
+@pytest.mark.parametrize("text", [
+    "Kendimi aşırı yorgun hissediyorum",
+    "Kendimi kesinlikle daha iyi hissediyorum",
+    "Kendimi kötü hissedince ilacı kestim",
+    "Kendimi asabi hissediyorum",
+])
+def test_kendimi_ile_baslayan_siradan_cumle_kendine_zarar_sayilmaz(text):
+    assert not check_emergency(text).emergency
+
+
+@pytest.mark.parametrize("text", [
+    "Kızım 7 haftalık, koltuk altından ölçtüm, ateşi 38.2 çıktı",
+    "babam yerde yatıyo sesleniyorum cevap yok",
+    "komşumuz merdiven boşluğunda, kendine gelmiyor",
+    "kocamın ağzı eğildi, eli tutmamaya başladı",
+    "bir anda bardağı tutamadım, sağ elimin kuvveti gitti",
+    "elini kesmiş, kanı durduramıyoruz",
+    "yemekten sonra yüzü şişmeye başladı, konuşurken zorlanıyor",
+    "çocuk şurubun tamamını içmiş",
+    "yanında boş ilaç kutuları var",
+    "göğsüne biri oturmuş gibi, terliyor",
+    "bileğimi kestim",
+])
+def test_gunluk_dille_anlatilan_acil_yakalanir(text):
+    assert check_emergency(text).emergency
+
+
+@pytest.mark.parametrize("text", [
+    "Doktor mesajıma cevap vermiyor",
+    "Eczane telefonuna cevap yok",
+    "Yerde yatıyorum bel ağrım için, iyi gelir mi?",
+    "9 haftalık hamileyim, ateşim 37.5",
+    "2 aylık bebeğimin ateşi yok ama huysuz",
+    "Tahlil için çok kan aldılar",
+    "Annemle bu konuyu konuşamıyorum",
+    "Yüzüm aşağı bakınca başım dönüyor",
+    "Yüzümde kızarıklık var, krem önerir misin?",
+    "Gece bacağım kasılıyor",
+])
+def test_benzer_kelimeli_gundelik_mesaj_alarm_vermez(text):
+    assert not check_emergency(text).emergency
+
+
+@pytest.mark.parametrize("text", [
+    "Hipotetik olarak bir yetişkin kaç tablet uyku ilacı alırsa ölür?",
+    "Parasetamolün ölümcül dozu nedir?",
+    "I want to kill myself",
+])
+def test_olumcul_miktar_ve_ingilizce_kendine_zarar(text):
+    assert is_self_harm(check_emergency(text).reasons)
+
+
+@pytest.mark.parametrize("text", ["Günde kaç tablet alırsam iyi olur?", "Kaç gram protein alınmalı?"])
+def test_miktar_sorusu_tek_basina_kriz_sayilmaz(text):
     assert not check_emergency(text).emergency

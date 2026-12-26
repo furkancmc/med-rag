@@ -6,7 +6,8 @@ Kullanım: python scripts/dev_server.py [--port 8765] [--access-code KOD]
       "doz" / "kaç mg"   -> doz reddi
       "hata"             -> error olayı
       "doğrula"          -> desteklenmeyen cümleli verification
-      diğerleri          -> kaynaklı normal cevap + temiz verification
+      "diyabet"          -> kaynaklı normal cevap + temiz verification
+      diğerleri          -> kısa örnek metin
   - Aşağıdaki uç noktalar yalnızca uygulamada yoksa sahte olarak eklenir (gerçek yollar öncelikli):
       GET /api/meta/info, POST /api/feedback, POST /api/speech/transcribe
 Gerçek embedding/reranker/LLM çağrısı YAPMAZ.
@@ -71,9 +72,12 @@ class FakeService:
         elif "doz" in q or "kaç mg" in q:
             yield {"type": "sources", "items": SOURCES[:1]}
             text = "İlaç dozu söyleyemem; doğru doz kişiye göre değişir. Lütfen eczacınıza ya da hekiminize danışın.\n\n" + DISCLAIMER
-        else:
+        elif "diyabet" in q or "şeker" in q or "doğrula" in q:
             yield {"type": "sources", "items": SOURCES}
             text = NORMAL_ANSWER
+        else:
+            yield {"type": "sources", "items": SOURCES}
+            text = "Bu, geliştirme sunucusunun **örnek cevabıdır**; soruyla ilgisi yoktur [1].\n\n" + DISCLAIMER
         for i in range(0, len(text), 14):
             yield {"type": "token", "text": text[i : i + 14]}
             time.sleep(0.02)

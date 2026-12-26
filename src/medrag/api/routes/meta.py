@@ -9,7 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 
-from medrag import deps
+from medrag import __version__, deps
 from medrag.api.admin import require_admin
 from medrag.config import Settings
 
@@ -22,7 +22,7 @@ def app_version() -> str:
     try:
         return metadata.version("medrag")
     except metadata.PackageNotFoundError:
-        return "0.1.0"
+        return __version__
 
 
 def source_stats(chunks_path: Path) -> list[dict]:

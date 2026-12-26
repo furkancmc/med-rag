@@ -21,14 +21,18 @@ def get_lab_service() -> LabService:
     if "svc" not in _service:
         with _lock:
             if "svc" not in _service:
-                from medrag.llm import EvrenLLM
+                from medrag.llm import EvrenLLM, parse_extra_params
 
                 settings = deps.get_settings()
                 try:
                     retriever = deps.get_retriever()
                 except Exception:  # noqa: BLE001 - indeks yoksa kaynaksız devam et
                     retriever = None
-                llm = EvrenLLM(settings.llm_api_url, settings.labs_explain_model)
+                llm = EvrenLLM(
+                    settings.llm_api_url,
+                    settings.labs_explain_model,
+                    extra_params=parse_extra_params(settings.labs_explain_extra_params),
+                )
                 _service["svc"] = LabService(retriever, llm)
     return _service["svc"]
 

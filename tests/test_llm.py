@@ -263,3 +263,47 @@ def test_beklenmeyen_cevap_hatasi_icerigi_sizdirmaz():
     with pytest.raises(LLMError) as e:
         parse_completion({"output": "hastanın gizli bilgisi"})
     assert "gizli" not in str(e.value) and "output" in str(e.value)
+
+
+class _Stream:
+    def __init__(self, lines):
+        self.lines = lines
+
+    def __enter__(self):
+        return iter(self.lines)
+
+    def __exit__(self, *_):
+        return False
+
+
+def _busy_then(ok_after, sleeps):
+    import urllib.error
+
+    from medrag.llm import EvrenLLM
+
+    calls = []
+
+    def opener(req, timeout):
+        calls.append(1)
+        if len(calls) <= ok_after:
+            raise urllib.error.HTTPError(req.full_url, 429, "yoğun", {}, None)
+        return _Stream([b'data: {"choices":[{"delta":{"content":"merhaba"}}]}\n', b"data: [DONE]\n"])
+
+    return EvrenLLM("http://x", "m", "k", opener=opener, sleep=sleeps.append), calls
+
+
+def test_akis_429_alinca_yeniden_dener():
+    sleeps = []
+    llm, calls = _busy_then(2, sleeps)
+    assert "".join(llm.stream([{"role": "user", "content": "a"}])) == "merhaba"
+    assert len(calls) == 3 and len(sleeps) == 2
+
+
+def test_akis_surekli_429_alirsa_sinirli_surede_vazgecer():
+    from medrag.llm import LLMError
+
+    sleeps = []
+    llm, calls = _busy_then(99, sleeps)
+    with pytest.raises(LLMError, match="429"):
+        list(llm.stream([{"role": "user", "content": "a"}]))
+    assert len(calls) == 4 and sum(sleeps) <= 20  # kullanıcı ekranda bekliyor

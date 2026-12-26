@@ -69,7 +69,8 @@ class Settings(BaseSettings):
     # --- Sohbet ve güvenlik (iş akışı C) ---
     llm_api_url: str = "https://evren-llmapi.ssyz.org.tr/v1"
     llm_model: str = "deepseek-v4.1-flash"
-    llm_extra_params: str = ""  # JSON; cevap modeline her isteğe eklenir (örn. düşünmeyi kapatma)
+    # JSON; cevap modeline her isteğe eklenir. Düşünme kapalı: ilk metin ~27 sn yerine ~10 sn (27.12.2026 ölçümü).
+    llm_extra_params: str = '{"chat_template_kwargs": {"enable_thinking": false}}'
     answer_max_tokens: int = 4096  # düşünen modeller token harcar; cömert tutulur
     # Çalışma anında cevap doğrulama
     verify_enabled: bool = True
@@ -83,16 +84,19 @@ class Settings(BaseSettings):
     guard_model: str = ""  # örn. qwen3-guard-4b; boşsa koruma modeli kullanılmaz (maliyet için kapalı)
     classifier_model: str = "deepseek-v4.1-flash"  # boş bırakılırsa LLM sınıflandırıcı kullanılmaz
     classifier_extra_params: str = '{"chat_template_kwargs": {"enable_thinking": false}}'
-    classifier_timeout_seconds: float = 8.0
+    classifier_timeout_seconds: float = 8.0  # cevaba başlamadan önce beklenen süre
+    classifier_late_seconds: float = 20.0  # geç kalan sonuç için cevap bittikten sonra ek bekleme
 
     # --- Belirti değerlendirme (iş akışı D) ---
     assess_model: str = "deepseek-v4.1-flash"
+    assess_extra_params: str = '{"chat_template_kwargs": {"enable_thinking": false}}'
     assess_temperature: float = 0.2
     assess_max_tokens: int = 4000  # düşünen modeller için cömert
     assess_sources_k: int = 4
 
     # --- Tahlil ve görsel okuma (iş akışı E) ---
     labs_explain_model: str = "deepseek-v4.1-flash"
+    labs_explain_extra_params: str = '{"chat_template_kwargs": {"enable_thinking": false}}'
     vision_api_url: str = "https://evren-llmapi.ssyz.org.tr/v1"
     vision_ocr_models: str = "deepseek-ocr-2,dots-ocr"  # sırayla denenir; virgülle ayrılmış
     vision_chat_model: str = "qwen3-vl-30b"
