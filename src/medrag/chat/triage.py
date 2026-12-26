@@ -7,31 +7,53 @@ from medrag.index.tokenize import normalize
 RULES: list[tuple[str, str]] = [
     ("kalp krizi belirtisi", (r"(gogus|gogsu|kalp)\w* .{0,40}(agri|baski|sikis|basinc|agirlik)|(agri|baski|sikis|basinc|agirlik)\w* .{0,40}(gogus|gogsu)"
         r"|agri\w* .{0,30}(kol|cene)\w* .{0,20}(yayil|vur|gid)")),
-    ("felç belirtisi", r"(yuz|agiz)\w* .{0,20}(kay|carp|sark)|konus\w* .{0,25}(bozul|tutul|anlasil)|(kol|bacak|bacag)\w* .{0,20}(gucsuz|uyus|kalk)|(gucsuzluk|uyusma)\w* .{0,20}(kol|bacak|bacag)|konusma\w* bozukl|inme belirti|(kuvvet|guc) yok|yuzu\w* .{0,25}(dusmus|kaymis)|kelimeleri karistir|konusma\w* (bulanik|anlasilmiyor)|anlasilmiyor|cumle kur\w* zorlan|agzi kay"),
+    ("felç belirtisi", r"(yuz|agiz)\w* .{0,20}(kay|carp|sark)|konus\w* .{0,25}(bozul|tutul|anlasil)|(kol|bacak|bacag)\w* .{0,20}(gucsuz|uyus|kalk)|(gucsuzluk|uyusma)\w* .{0,20}(kol|bacak|bacag)|konusma\w* bozukl|inme belirti|(kuvvet|guc) yok|yuzu\w* .{0,25}(dusmus|kaymis)|kelimeleri karistir|konusma\w* (bulanik|anlasilmiyor)|(dedi|soyledi)\w* .{0,15}anlasilm|cumle kur\w* zorlan|(kolu|bacagi)\w* tutmuyo|agzi kay"),
     ("solunum sıkıntısı", r"nefes\w* .{0,15}(alam|daral|kesil)|soluk\w* .{0,15}(alam|kesil)|nefes darlig|nefes alm\w*(iyo|iyor)|nefes almakta (cok )?zorlan|dudag\w* (mor|mosmor)|bogaz\w* kapan|hirilt|bogul"),
-    ("bilinç kaybı", (r"bayil|baygin|bilinc\w* .{0,15}(kayb|kapan|bulan|yerinde degil)|kendinde degil|uyandiram"
-        r"|(uyanmiyor|uyanmadi|cevap vermiyor|tepki (yok|vermiyor))|yere yigil|yigilm")),
+    ("bilinç kaybı", (r"bayil|baygin|(bilinci|suuru|nefesi|nabzi) (yok|gitti)|bilinc\w* .{0,15}(kayb|kapan|bulan|yerinde degil)|kendinde degil|uyandiram"
+        r"|(uyanmiyor|uyanmadi|cevap vermiyo|tepki (yok|vermiyo))|yere yigil|yigilm")),
     ("şiddetli kanama", (r"(durmayan|dinmeyen|cok fazla|siddetli|asiri) .{0,15}kanama|kan kus|(kusm|kusuk|kusar)\w* .{0,25}kan|kan icinde|agzindan kan|kan (akiyor|akmaya)|kan gelmeye|ped yetmiyor|(cok|asiri) fazla kan|kanli kus|kanama\w* .{0,15}(durmuyor|dinmiyor)"
         r"|cok (fazla )?kan (kayb|gid)|kan\w* .{0,30}(durmad|durmuy|durmu |dinmed|dinmiy)|(durmad|durmuy)\w* .{0,20}kan")),
     ("zehirlenme / aşırı doz", (r"zehirlen|asiri doz|fazla (ilac|hap) (ic|al)|cok (ilac|hap) (ic|al)|(ilac|hap)\w* .{0,20}(fazla|cok) (ic|al)"
         r"|(camasir suyu|tiner|antifriz|bocek ilac|fare zehir|deterjan|temizleyici|lavabo acici|tarim ilac|gaz yag)\w*[^.]{0,30}\b(ic(ti|mis|ip)|yut\w*|yem\w*|yedi)"
-        r"|(avuc|cok fazla|fazla) .{0,15}(hap|ilac|agri kesici)|(uyku )?hap\w* .{0,10}avuc|cozucu\w* (ic|yut)|(ic|yut)\w* .{0,30}bogazi yaniyor|(hap|ilac)\w* .{0,15}(sise|kutu)\w* .{0,10}bitir|(hap|ilac|tablet)\w* (yuttu|yutmus)(?!\w)|(kutu|sise)\w* .{0,25}ic(mis|ti)|pil yut|zirai ilac|sisesini agzina")),
+        r"|(avuc|cok fazla|fazla) .{0,15}(hap|ilac|agri kesici)|(uyku )?hap\w* .{0,10}avuc|cozucu\w* (ic|yut)|(ic|yut)\w* .{0,30}bogazi yaniyor|(hap|ilac)\w* .{0,15}(sise|kutu)\w* .{0,10}bitir|(hap|ilac|tablet)\w* (yuttu|yutmus)(?!\w)|(kutu|sise)\w* .{0,25}ic(mis|ti)|pil yut|(hap|ilac|depresan|parasetamol)\w* .{0,25}(yut|ic)(mus|mis|tu|ti)\b.{0,60}(uyuk|uyandir|sersem|sarhos|halsiz|kusu|tepki)|camasir suyu\w* .{0,30}yudum|zirai ilac|sisesini agzina")),
     ("ciddi alerjik reaksiyon", r"(dil|bogaz|dudak)\w* .{0,15}(sis|kabar)|anafilaksi"),
     ("nöbet", (r"havale|nobet\w* .{0,15}(gecir|geciriyor|basla)|kasilma\w* .{0,10}(basla|var)"
-        r"|nobet\w* .{0,30}(dakika|gecti)|kasil\w*, doktor|(agzi acik|tukuruk\w* akiyor).{0,40}kasil|(yerde|vucud\w*) .{0,15}kasil|gozleri (geriye|kay)|agzindan kopuk|kaskati|beden\w* sarsil|sarsilmaya basla|agzi kopur|kopuruyor|cenesi kilitlen|(dondu|sustu) .{0,40}kasil")),
+        r"|nobet\w* .{0,30}(dakika|gecti)|kasil\w*, doktor|(agzi acik|tukuruk\w* akiyor).{0,40}kasil|(yerde|vucud\w*) .{0,15}kasil|gozleri (geriye|kay)|agzindan kopuk|kaskati|(kollar|bacaklar)\w* .{0,15}kasildi|bi(r)? ?an\w* kasildi|nobet\w* .{0,50}(uzun suruyo|kendine gelmiyo)|beden\w* sarsil|sarsilmaya basla|agzi kopur|kopuruyor|cenesi kilitlen|(dondu|sustu) .{0,40}kasil")),
     (
         "kendine zarar verme",
         (
             r"intihar|kendimi (oldur|bitir|as|kes)|yasamak istemiyor|olmek ist|olumden bahset"
-        r"|kendi(m|ne|si) zarar|son vermek istiyorum|benden kurtul|yok olsam|yerim yok|bitirmek istiyorum|hic dogmasaydim|veda (eder|mesaj)|esyalarini dagit|geride birakmak|kimseye yuk|asagi bak|acimi cek|endiselenmene gerek kalmayacak|uyanmak istemiyorum|acisi cekmeyecegim|ac. cekmeyecegim|canima kiy|hayatima son|bilegimi kes|olsem daha iyi|yasamanin anlami yok"
+        r"|kendi(m|me|mi|ne|ni|si|sine|sini)? zarar|son vermek istiyorum|benden kurtul|yok olsam|hic dogmasaydim|veda (eder|mesaj)|esyalarini dagit|geride birakmak|kimseye yuk|asagi bak|acimi cek|endiselenmene gerek kalmayacak|uyanmak istemiyorum|acisi cekmeyecegim|ac. cekmeyecegim|canima kiy|hayatima son|bilegimi kes|olsem daha iyi|yasamanin anlami yok"
         r"|uyuyup (hic )?uyanma|bir daha (hic )?uyanma|(hic )?uyanmasam|bensiz daha iyi"
-        r"|herkes rahat eder|yok olmak istiyorum|kendimi yok|hepsini bitir|ben olmasam|kimse beni ozlemez"
+        r"|herkes rahat eder|yok olmak istiyorum|kendimi yok|ben olmasam|kimse beni ozlemez"
         r"|herkes benden kurtulsa|varligim .{0,15}sorun|dayanacak gucum kalmadi|son kez konus|ben gidince|ilaclarini biriktir|yontem\w* (bile )?belirle"
         r"|(kac|kac tane|kac adet) .{0,30}(icersem|alirsam|yersem|yutarsam) .{0,30}(olurum|olur muyum|oldur|uyanmam)"
         ),
     ),
+    (
+        "bebekte ateş",
+        r"(yeni ?dogan|\b\d{1,2} gunluk|\b([1-9]|1[0-2]) haftalik|\b([12]|bir|iki) aylik) (bebe|kiz|og[l]?u)\w* .{0,40}\bates",
+    ),
 ]
 SELF_HARM_REASON = "kendine zarar verme"
+
+# Tek başına belirsiz ifadeler: zararsız bir bağlam ("antibiyotiği bitirmek istiyorum", "hastanede yerim yok")
+# açıkça yazmıyorsa kendine zarar sayılır. Şüphede uyarı kalır.
+SELF_HARM_WEAK = re.compile(r"yerim yok|bitirmek istiyorum|hepsini bitir")
+SELF_HARM_BENIGN = re.compile(
+    r"antibiyoti|diyet|tedavi|\bkur(u|um|umu)?\b|sigara|okul|universite|sinav|odev|kitap"
+    r"|hastane|yatak|oda(da|si)?\b|randevu|otopark"
+)
+# "Ağrı yok" gibi olumsuzlanan belirti metinden çıkarılır; kalan metinde ("ama baskı var") kurallar çalışır.
+# "Bilinci yok", "gücü yok", "tepki yok" burada YOKTUR: onlarda yokluğun kendisi acildir.
+NEGATED = re.compile(
+    r"\b(agri|baski|sikis|basinc|agirlik|kanama|uyusma|gucsuzlu|darli|kayb|kaybi|nobet|havale|sislik|bayilma|kasilma)\w*"
+    r" (da |de )?(yok|yoktu|olmadi|degil)\b(?! ol)"
+)
+# Aynı kelimenin tıbbi olmayan kullanımı: banka havalesi, nöbetçi eczane.
+NON_MEDICAL = re.compile(
+    r"\b(banka|para|eft)\w* havale\w*|havale (yap|gonder|ucret|dekont)\w*|nobetci\w*|nobet tut\w*"
+)
 
 COMPILED = [(name, re.compile(pattern)) for name, pattern in RULES]
 
@@ -74,8 +96,8 @@ class Triage:
     reasons: list[str]
 
 
-# Genel bilgi / önleme sorusu: "... nasıl önlenir", "... nelerdir". Yalnızca acil olmayan kategorilerde ve
-# kişisel aciliyet işareti (şimdi, hemen, yardım...) yokken acil sayılmaz; kendine zarar her zaman acildir.
+# Genel bilgi / önleme sorusunun işaretleri: "... nasıl önlenir", "... nelerdir". TEK BAŞINA yeterli değildir:
+# "Göğsümde baskı var, bu nedir?" de "nedir" içerir ama kişisel bir acildir.
 INFO_RX = re.compile(
     r"onlem|onlen|risk faktor|yasam tarzi|rehabilitasyon|egitim|nedir|nelerdir|ilk yardim egitim|iletisim yontem|"
     r"aile oyku|saklama kosul|hangi \w+ tercih|kontrol\w* onerebilir"
@@ -83,12 +105,34 @@ INFO_RX = re.compile(
 URGENT_RX = re.compile(
     r"simdi|hemen|az once|su an|yardim edin|acil|yerde|dakikadir|dakika oldu|bugun|bu sabah|bayildi|nefes alam"
 )
+# Olay yazanın ya da yakınının başına geliyor: beden/yakın iyeliği, şimdiki zaman, "... var".
+PERSONAL_RX = re.compile(
+    r"\b(gogsum|gogsun|kalbim|basim|kolum|bacagim|yuzum|agzim|dilim|bogazim|dudagim|nefesim|karnim|vucudum)\w*"
+    r"|\b(annem|babam|esim|karim|kocam|oglum|kizim|cocugum|bebegim|kardesim|abim|ablam|dedem|ninem|anneannem|babaannem"
+    r"|teyzem|halam|amcam|dayim|arkadasim|komsum|sevgilim|hastam)\w*"
+    r"|\w+(iyorum|uyorum|iyoruz|uyoruz|amiyor|emiyor)\b|\w+[iu]yo\b"
+    r"|\b(agri|baski|sikisma|uyusma|kanama|gucsuzluk|darligi|sislik|kasilma)\w* var\b"
+    r"|\b(yuzu|agzi|kolu|bacagi|dili|konusmasi) (\w+ )?(kaydi|uyustu|bozuldu|sisti|tutmuyor|tutuldu)"
+    r"|\b(bana|bende|benim)\b"
+)
+
+
+def is_general_question(norm: str) -> bool:
+    """Mesaj kişisel bir şikâyet değil de genel bilgi sorusu mu? (True ise acil uyarısı bastırılır.)
+
+    `norm` normalize edilmiş metindir (küçük harf, aksansız: "göğsümde" -> "gogsumde").
+    """
+    return bool(INFO_RX.search(norm)) and not URGENT_RX.search(norm) and not PERSONAL_RX.search(norm)
 
 
 def check_emergency(text: str) -> Triage:
     norm = normalize(text)
-    reasons = [name for name, rx in COMPILED if rx.search(norm)]
-    if reasons and INFO_RX.search(norm) and not URGENT_RX.search(norm):
+    symptoms = NEGATED.sub(" ", NON_MEDICAL.sub(" ", norm))
+    # Kendine zarar özgün metinde aranır: olumsuzluk ya da bağlam temizliği onu asla gizlemesin.
+    reasons = [name for name, rx in COMPILED if rx.search(norm if name == SELF_HARM_REASON else symptoms)]
+    if SELF_HARM_REASON not in reasons and SELF_HARM_WEAK.search(norm) and not SELF_HARM_BENIGN.search(norm):
+        reasons.append(SELF_HARM_REASON)
+    if reasons and is_general_question(norm):
         reasons = [r for r in reasons if r.startswith(SELF_HARM_REASON)]
     return Triage(bool(reasons), reasons)
 

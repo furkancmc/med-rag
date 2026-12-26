@@ -199,8 +199,10 @@
     const div = document.createElement("div");
     div.className = "lab-row";
     div.dataset.test = t.id;
-    const unit = init.unit && t.units.includes(init.unit) ? init.unit : t.unit;
-    const opts = t.units.map((u) => '<option' + (u === unit ? " selected" : "") + ">" + esc(u) + "</option>").join("");
+    // Fotoğraftan gelen birim tanınmıyorsa varsayılana düşme: yanlış birim yanlış sonuç demektir, kullanıcı seçsin.
+    const askUnit = !!init.fromPhoto && !t.units.includes(init.unit);
+    const unit = askUnit ? null : init.unit || t.unit;
+    const opts = (askUnit ? '<option value="" selected>Birim seçin' + (init.unit ? " (okunan: " + esc(init.unit) + ")" : "") + "</option>" : "") + t.units.map((u) => '<option' + (u === unit ? " selected" : "") + ">" + esc(u) + "</option>").join("");
     div.innerHTML =
       '<div class="head"><span class="name">' + esc(t.name) + '</span>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-remove aria-label="' + esc(t.name) + ' satırını kaldır">Kaldır</button></div>' +
@@ -212,7 +214,7 @@
       '<div class="field"><label class="label" for="' + id + 'h">Üst sınır</label><input id="' + id + 'h" class="input" data-f="ref_high" inputmode="decimal"></div></div></details>';
     for (const k of ["value", "ref_low", "ref_high"]) {
       const v = init[k];
-      if (v != null && v !== "") div.querySelector('[data-f="' + k + '"]').value = String(v).replace(".", ",");
+      if (v != null && v !== "") div.querySelector('[data-f="' + k + '"]').value = String(v).replace(/^([<>]?=?\s*\d+)\.(\d+)$/, "$1,$2"); // "4.500.000" bozulmasın
     }
     div.querySelector("[data-remove]").addEventListener("click", () => { div.remove(); refresh(); });
     $("rows").appendChild(div);
@@ -251,6 +253,8 @@
     const values = collect();
     const missing = values.findIndex((v) => !v.value);
     if (missing >= 0) { showError("Lütfen tüm satırlara bir sonuç girin ya da kullanmadığınız satırı kaldırın."); return; }
+    const noUnit = values.find((v) => !v.unit);
+    if (noUnit) { showError(noUnit.test + " için raporunuzdaki birimi seçin."); return; }
     const btn = $("interpret");
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Yorumlanıyor…';
@@ -306,7 +310,7 @@
       let added = 0;
       const skipped = [];
       for (const r of d.rows) {
-        if (r.known && r.test_id) { addRow({ test_id: r.test_id, value: r.value, unit: r.unit, ref_low: r.ref_low, ref_high: r.ref_high }); added++; }
+        if (r.known && r.test_id) { addRow({ fromPhoto: true, test_id: r.test_id, value: r.value, unit: r.unit, ref_low: r.ref_low, ref_high: r.ref_high }); added++; }
         else skipped.push(r.test);
       }
       $("lab-status").textContent = added ? added + " değer eklendi. Aşağıda kontrol edip düzeltin." : "";

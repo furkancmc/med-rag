@@ -15,7 +15,14 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
-from medrag.labs.interpret import match_test, norm_unit, parse_range, parse_value, unit_table
+from medrag.labs.interpret import (
+    is_count_unit,
+    match_test,
+    norm_unit,
+    parse_range,
+    parse_value,
+    unit_table,
+)
 from medrag.labs.reference import TESTS
 
 ALLOWED_TYPES = ("image/jpeg", "image/png", "image/webp")
@@ -136,9 +143,9 @@ OCR METNİ:
 _FLAGS = {"h", "l", "y", "d", "n", "hh", "ll", "*", "+", "-", "high", "low", "yuksek", "dusuk", "normal"}
 _ALL_UNITS = {norm_unit(u) for t in TESTS for u in (t.unit, *t.units)}
 _ROW = re.compile(
-    r"^(?P<name>[^\W\d_][^\d|<>]*?)\s+(?P<val>[<>]=?\s*\d+(?:[.,]\d+)?)\s*(?P<rest>.*)$"
+    r"^(?P<name>[^\W\d_][^\d|<>]*?)\s+(?P<val>[<>]=?\s*\d+(?:[.,]\d+)*)\s*(?P<rest>.*)$"
 )
-_ROW2 = re.compile(r"^(?P<name>[^\W\d_][^\d|<>]*?)\s+(?P<val>\d+(?:[.,]\d+)?)\s*(?P<rest>.*)$")
+_ROW2 = re.compile(r"^(?P<name>[^\W\d_][^\d|<>]*?)\s+(?P<val>\d+(?:[.,]\d+)*)\s*(?P<rest>.*)$")
 
 
 def ocr_to_lines(text: str) -> list[list[str]]:
@@ -188,7 +195,7 @@ def _row_from_cells(cells: list[str]) -> dict | None:
         except ValueError:
             continue
         unit = next((c for c in [tail.strip(), *cells[i + 1:]] if c and _is_unit(c)), None)
-        ref = next((r for c in cells[i + 1:] if (r := parse_range(c)) is not None), None)
+        ref = next((r for c in cells[i + 1:] if (r := parse_range(c, unit)) is not None), None)
         return _row(name, value, unit, ref)
     return None
 
@@ -202,9 +209,9 @@ def _row_from_line(line: str) -> dict | None:
     first = rest.split()[0] if rest.split() else ""
     if first and _is_unit(first):
         unit, rest = first, rest[len(first):].strip()
-    ref = parse_range(rest.split("  ")[0]) if rest else None
+    ref = parse_range(rest.split("  ")[0], unit) if rest else None
     if ref is None:
-        ref = parse_range(re.sub(r"^[A-Za-z*]\s+", "", rest))
+        ref = parse_range(re.sub(r"^[A-Za-z*]\s+", "", rest), unit)
     return _row(m.group("name").strip(" :-"), m.group("val"), unit, ref)
 
 
@@ -273,13 +280,15 @@ def parse_llm_rows(raw: str) -> list[dict]:
     return out
 
 
-def _num(x: Any) -> float | None:
+def _num(x: Any, unit: str | None = None) -> float | None:
     if x in (None, "", "null"):
         return None
     try:
-        return parse_value(x)[0]
+        value = parse_value(x, unit)[0]
     except ValueError:
         return None
+    # LLM "150.000"i sayı olarak 150.0 yazabilir; sayım biriminde böyle bir sınır güvenilmez, atılır.
+    return None if is_count_unit(unit) and value < 1000 else value
 
 
 def finalize_rows(rows: list[dict]) -> list[dict]:
@@ -292,14 +301,17 @@ def finalize_rows(rows: list[dict]) -> list[dict]:
             continue
         test = match_test(r["test"])
         unit = r.get("unit")
+        if test and unit:  # "mmol/l" -> "mmol/L": arayüz birimi katalogdaki yazımıyla tanır
+            spelling = {norm_unit(u): u for u in (*test.units, test.unit)}
+            unit = spelling.get(norm_unit(unit), unit)
         out.append({
             "test": r["test"],
             "test_id": test.id if test else None,
             "matched_name": test.name if test else None,
             "value": r["value"],
             "unit": unit or (test.unit if test and len(unit_table(test)) == 1 else None),
-            "ref_low": _num(r.get("ref_low")),
-            "ref_high": _num(r.get("ref_high")),
+            "ref_low": _num(r.get("ref_low"), unit),
+            "ref_high": _num(r.get("ref_high"), unit),
             "known": test is not None,
         })
     return out

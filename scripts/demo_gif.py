@@ -129,7 +129,7 @@ with sync_playwright() as p:
     for step in (assess, labs, lab_photo, medicine):
         try:
             step(page)
-        except Exception as e:  # bir modül başarısız olsa da diğerleri GIF'e girsin
+        except Exception as e:  # noqa: BLE001 - bir modül başarısız olsa da diğerleri GIF'e girsin
             print("ATLANDI:", step.__name__, type(e).__name__, str(e)[:200])
     browser.close()
 

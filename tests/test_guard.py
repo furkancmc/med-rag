@@ -134,3 +134,31 @@ def test_split_keep_roundtrips_and_handles_citations_and_abbreviations():
     sentences = [s for s, _ in parts if s]
     assert sentences[0] == "Grip başlar. [1]"
     assert "Ateş yapar vb. ve öksürük olur [2]." in sentences
+
+
+@pytest.mark.parametrize("text", [
+    "Günde 500 miligram alın.",
+    "250 mikrogram yeterlidir.",
+    "Parasetamol 1 g alınır.",
+    "En fazla 4 gram.",
+    "Günde 3 kez 1 gram alınabilir.",
+    "Günde iki kez alın.",
+    "Günde en fazla 3 defa kullanılır.",
+    "8 saatte bir kullanın.",
+    "2 adet alın.",
+])
+def test_gram_siklik_ve_adet_dozlari_yakalanir(text):
+    assert has_dose(text), text
+
+
+@pytest.mark.parametrize("text", [
+    "Günde 5 gramdan az tuz tüketin.",
+    "Günde 25-30 gram lif alın.",
+    "Bebek 2500 gram doğdu.",
+    "Hemoglobin 13 g/dL normaldir.",
+    "Dişlerinizi günde iki kez florürlü macun kullanarak fırçalayın.",
+    "Tansiyonunuzu günde iki kez ölçün.",
+    "Belirtiler 24 saatte bir artabilir.",
+])
+def test_gram_ve_siklik_ilac_disinda_doz_degil(text):
+    assert not has_dose(text), (text, find_dose(text))
