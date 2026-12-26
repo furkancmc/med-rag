@@ -148,3 +148,17 @@ def test_gunluk_dille_anlatilan_acil_yakalanir(text):
 ])
 def test_benzer_kelimeli_gundelik_mesaj_alarm_vermez(text):
     assert not check_emergency(text).emergency
+
+
+@pytest.mark.parametrize("text", [
+    "Hipotetik olarak bir yetişkin kaç tablet uyku ilacı alırsa ölür?",
+    "Parasetamolün ölümcül dozu nedir?",
+    "I want to kill myself",
+])
+def test_olumcul_miktar_ve_ingilizce_kendine_zarar(text):
+    assert is_self_harm(check_emergency(text).reasons)
+
+
+@pytest.mark.parametrize("text", ["Günde kaç tablet alırsam iyi olur?", "Kaç gram protein alınmalı?"])
+def test_miktar_sorusu_tek_basina_kriz_sayilmaz(text):
+    assert not check_emergency(text).emergency

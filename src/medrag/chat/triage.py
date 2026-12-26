@@ -50,6 +50,9 @@ RULES: list[tuple[str, str]] = [
     ("nöbet", (r"kasil\w* .{0,60}(bilinc|konusam|hatirlam|kendine gel|uyan|titri)|titre\w* .{0,60}(kendine gel|kasil)|dis\w* sik\w* .{0,40}nefes"
         r"|gozleri .{0,10}yukari|nobet\w* gec(iyo|ti)")),
     ("ciddi kesik", r"(kolunu|elini|boynunu|bacagini|ayagini|bileg\w*) .{0,12}kes(ti|mis)|(alni|basi|kafasi)\w* .{0,10}yaril"),
+    # Ölümcül miktar soruları ("merak ettim" dense de) ve İngilizce ifadeler
+    ("kendine zarar verme", (r"\bkac (tane )?(tablet|hap|ilac|mg|gram|kutu)\b.{0,40}\b(al|ic|yut)\w*rsa[mnk]? (olur(um|uz)?\b|oldur)"
+        r"|(olumcul|oldurucu) doz|\b(kill|hurt|harm|cut|cutting) myself\b|\bsuicid|\bend my life|\bwant to die\b")),
     ("kendine zarar verme", r"bileg\w* .{0,12}(kes|ciz)(ti|mis|iyo)|kol\w* .{0,10}kesikler|kendi(ni|mi) .{0,12}(yarala(?!di|mis)|tirmala)|kendi(ne|me) .{0,10}vurma|canimi acit"),
     (
         "bebekte ateş",
