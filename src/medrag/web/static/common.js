@@ -26,27 +26,37 @@
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  // Küçük markdown işleyici: **kalın**, _italik_, "- " listeleri, [n] atıfları. Girdi önce kaçışlanır.
+  // Küçük markdown işleyici: **kalın**, _italik_, "- " ve "1. " listeleri, # başlıklar, [n] atıfları.
+  // Girdi önce kaçışlanır.
   function renderMarkdown(text) {
     const lines = escapeHtml(text || "").split("\n");
     let html = "";
-    let list = false;
+    let list = "";
+    const close = () => { if (list) html += "</" + list + ">"; list = ""; };
     const inline = (s) =>
       s
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
         .replace(/(^|\s)_(.+?)_(?=\s|$|[.,;])/g, "$1<em>$2</em>")
         .replace(/\[(\d+)\]/g, '<a class="cite" href="#src-$1">[$1]</a>');
     for (const line of lines) {
-      const m = line.match(/^\s*[-*•]\s+(.*)/);
-      if (m) {
-        if (!list) { html += "<ul>"; list = true; }
-        html += "<li>" + inline(m[1]) + "</li>";
-        continue;
+      const bullet = line.match(/^\s*[-*•]\s+(.*)/);
+      const number = line.match(/^\s*(\d{1,2})[.)]\s+(.*)/);
+      if (bullet) {
+        if (list !== "ul") { close(); html += "<ul>"; list = "ul"; }
+        html += "<li>" + inline(bullet[1]) + "</li>";
+      } else if (number) {
+        // Maddeler arasında boş satır ya da alt liste olabilir: numara metinden alınır, 1'den başlamaz.
+        if (list !== "ol") { close(); html += '<ol start="' + Number(number[1]) + '">'; list = "ol"; }
+        html += "<li>" + inline(number[2]) + "</li>";
+      } else {
+        close();
+        const head = line.match(/^\s*#{1,6}\s+(.*)/);
+        if (head) html += "<h4>" + inline(head[1]) + "</h4>";
+        else if (line.trim()) html += "<p>" + inline(line) + "</p>";
       }
-      if (list) { html += "</ul>"; list = false; }
-      if (line.trim()) html += "<p>" + inline(line) + "</p>";
     }
-    return html + (list ? "</ul>" : "");
+    close();
+    return html;
   }
 
   // ---- Depolama (try/catch: gizli sekme vb. durumlarda hata vermez) ----
@@ -217,11 +227,17 @@
     return res;
   }
 
+  const STATUS_TEXT = {
+    413: "Dosya ya da mesaj çok büyük.",
+    422: "Gönderilen bilgiler geçerli değil; lütfen kontrol edin.",
+    429: "Çok fazla istek gönderdiniz, lütfen biraz bekleyin.",
+  };
   async function errorFrom(res) {
     let data = null;
     try { data = await res.json(); } catch (_) { /* boş gövde */ }
-    const msg = (data && (data.detail || data.error)) || "HTTP " + res.status;
-    const err = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    // Sunucu insan için `message` ya da metin `detail` döner; `error` alanı koddur, ekranda gösterilmez.
+    const text = data && [data.message, data.detail].find((v) => typeof v === "string" && v);
+    const err = new Error(text || STATUS_TEXT[res.status] || "Sunucu hatası (" + res.status + "). Lütfen biraz sonra tekrar deneyin.");
     err.status = res.status;
     return err;
   }

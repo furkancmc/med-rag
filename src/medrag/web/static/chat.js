@@ -26,7 +26,7 @@
   const svg = (name) =>
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + "</svg>";
 
-  let messages = []; // {role, text, emergency?, sources?, verification?, rating?, error?, question?}
+  let messages = []; // {role, text, emergency?, sources?, verification?, rating?, error?, partial?, question?}
   let busy = false, abortCtl = null;
 
   // ---- Kalıcılık ----
@@ -109,6 +109,7 @@
     }
     parts.push('<div class="bubble prose' + (m.error ? " is-error" : "") + '"></div>');
     parts.push('<div class="verify" hidden></div>');
+    parts.push('<div class="retry" hidden></div>');
     parts.push('<details class="sources" hidden></details>');
     parts.push('<div class="msg-actions" hidden></div>');
     el.innerHTML = parts.join("");
@@ -139,8 +140,15 @@
       } else v.innerHTML = '<span class="badge badge-neutral">Bu cevap kaynaklarla kontrol edilemedi</span>';
     } else v.hidden = true;
 
+    const retry = el.querySelector(".retry");
+    retry.hidden = streaming || !(m.error || m.partial);
+    retry.innerHTML = retry.hidden ? "" :
+      (m.partial ? '<span class="badge badge-neutral">Cevap yarıda kesildi</span> ' : "") +
+      '<button type="button" class="btn btn-sm" data-act="retry">Tekrar dene</button>';
+
     const src = el.querySelector(".sources");
-    if (m.sources && m.sources.length) {
+    // Atıf yoksa (selamlaşma, "bilmiyorum") kaynak listesi cevabı dayanaklıymış gibi gösterirdi.
+    if (m.sources && m.sources.length && /\[\d+\]/.test(m.text || "")) {
       src.hidden = false;
       const wasOpen = src.open;
       src.innerHTML = "<summary>Kaynaklar (" + m.sources.length + ")</summary><ul class=\"source-list\">" + m.sources.map(sourceCard).join("") + "</ul>";
@@ -174,7 +182,7 @@
   // ---- Soru sorma ----
   function historyForApi() {
     return messages
-      .filter((m) => m.text && !m.error)
+      .filter((m) => m.text && !m.error && !m.partial)
       .slice(-12)
       .map((m) => ({ role: m.role, content: m.text.slice(0, 4000) }));
   }
@@ -193,7 +201,7 @@
     refresh(el, bot, true);
     scrollToEnd();
     abortCtl = new AbortController();
-    let pending = false, finished = false;
+    let pending = false, finished = false, complete = false;
     const paint = () => {
       if (pending) return;
       pending = true;
@@ -209,6 +217,7 @@
         } else if (ev.type === "sources") bot.sources = ev.items || [];
         else if (ev.type === "token") bot.text += ev.text || "";
         else if (ev.type === "verification") bot.verification = ev;
+        else if (ev.type === "done") complete = true;
         else if (ev.type === "error") { bot.text = ev.text || "Bir sorun oluştu."; bot.error = true; }
         paint();
       }, { signal: abortCtl.signal });
@@ -216,12 +225,13 @@
       if (err.name === "AbortError") {
         if (!bot.text) { bot.text = "Yanıt durduruldu."; bot.error = true; }
       } else if (!bot.text) {
-        bot.text = err.message && !/^HTTP|Failed to fetch|NetworkError/.test(err.message) ? err.message : "Bağlantı sorunu oluştu, lütfen tekrar deneyin.";
+        bot.text = err.message && !/Failed to fetch|NetworkError|Load failed/.test(err.message) ? err.message : "Bağlantı sorunu oluştu, lütfen tekrar deneyin.";
         bot.error = true;
       }
     } finally {
       finished = true;
       if (!bot.text && !bot.emergency) { bot.text = "Cevap alınamadı, lütfen tekrar deneyin."; bot.error = true; }
+      if (!complete && bot.text && !bot.error) bot.partial = true;
       refresh(el, bot, false);
       save();
       setBusy(false);
@@ -265,7 +275,7 @@
   // ---- Mesaj eylemleri (olay delegasyonu) ----
   let speaking = null;
   function plainText(md) {
-    return md.replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|\s)_(.+?)_(?=\s|$|[.,;])/g, "$1$2").replace(/\[\d+\]/g, "").replace(/^\s*[-*•]\s+/gm, "");
+    return md.replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|\s)_(.+?)_(?=\s|$|[.,;])/g, "$1$2").replace(/\[\d+\]/g, "").replace(/^\s*([-*•]|#{1,6})\s+/gm, "");
   }
   function stopSpeaking() {
     if (!("speechSynthesis" in window)) return;
@@ -348,6 +358,14 @@
       sendFeedback(m, rating);
     } else if (act === "copy") {
       copyText(m.text).then((ok) => M.toast(ok ? "Kopyalandı" : "Kopyalanamadı", { error: !ok }));
+    } else if (act === "retry") {
+      if (busy) return;
+      const i = Number(msgEl.dataset.i);
+      const question = m.question || (messages[i - 1] && messages[i - 1].text);
+      if (!question) return;
+      messages.splice(i - 1, 2);
+      renderAll();
+      ask(question);
     } else if (act === "speak") {
       if (speaking === btn) stopSpeaking(); else speak(m.text, btn);
     }

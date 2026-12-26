@@ -18,13 +18,17 @@
     document.getElementById("sources-box").innerHTML = '<ul class="list">' + rows.join("") + "</ul>";
   }
 
-  const LABELS = { recall_at_1: "Recall@1", recall_at_5: "Recall@5", mrr: "MRR", queries: "Soru sayısı", safety: "Güvenlik senaryosu", safety_passed: "Geçen senaryo", questions: "Soru sayısı" };
-  function fmt(v) { return typeof v === "number" && v <= 1 && v >= 0 && !Number.isInteger(v) ? (v * 100).toFixed(1) + "%" : String(v); }
+  // Sunucu: { retrieval: { questions, vector: { "recall@1", "recall@5" } }, safety: { passed, total } }
   function renderEval(ev) {
-    const items = Object.entries(ev || {}).filter(([, v]) => ["number", "string"].includes(typeof v));
+    const pct = (v) => "%" + (v * 100).toFixed(1).replace(".", ",");
+    const retrieval = ev.retrieval || {}, vector = retrieval.vector || {}, items = [];
+    if (ev.safety) items.push([ev.safety.passed + "/" + ev.safety.total, "güvenlik senaryosu geçti"]);
+    if (vector["recall@1"] != null) items.push([pct(vector["recall@1"]), "doğru kaynak ilk sırada"]);
+    if (vector["recall@5"] != null) items.push([pct(vector["recall@5"]), "doğru kaynak ilk 5 içinde"]);
+    if (retrieval.questions) items.push([retrieval.questions, "arama test sorusu"]);
     if (!items.length) return;
-    document.getElementById("eval-box").innerHTML = '<div class="stat-row">' + items.slice(0, 8).map(([k, v]) =>
-      '<div class="stat"><b>' + esc(fmt(v)) + '</b><span class="muted small">' + esc(LABELS[k] || k.replace(/_/g, " ")) + "</span></div>").join("") + "</div>";
+    document.getElementById("eval-box").innerHTML = '<div class="stat-row">' + items.map(([v, label]) =>
+      '<div class="stat"><b>' + esc(String(v)) + '</b><span class="muted small">' + esc(label) + "</span></div>").join("") + "</div>";
     document.getElementById("eval-section").hidden = false;
   }
 

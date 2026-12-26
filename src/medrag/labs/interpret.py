@@ -199,7 +199,8 @@ class Result:
     qualifier: str = ""
     canonical_value: float | None = None
     canonical_unit: str | None = None
-    notes: list[str] = field(default_factory=list, repr=False)
+    general_notes: list[str] = field(default_factory=list, repr=False)  # değere özgü olmayan notlar
+    own_note: str = field(default="", repr=False)  # `note` eksi general_notes
 
     def to_dict(self) -> dict:
         return {
@@ -212,6 +213,8 @@ class Result:
             "direction": self.direction,
             "range": self.range,
             "note": self.note,
+            "own_note": self.own_note or ("" if self.general_notes else self.note),
+            "general_notes": self.general_notes,
             "canonical_value": self.canonical_value,
             "canonical_unit": self.canonical_unit,
         }
@@ -319,11 +322,11 @@ def interpret_value(
             "source": test.ref_source,
             "basis": "builtin",
         }
-        notes.append(BUILTIN_RANGE_NOTE)
+        res.general_notes.append(BUILTIN_RANGE_NOTE)
         if sex_note:
             notes.append(sex_note)
         if age is not None and age < 18:
-            notes.append("Bu aralıklar yetişkinler içindir; çocuk ve ergenlerde farklıdır.")
+            res.general_notes.append("Bu aralıklar yetişkinler içindir; çocuk ve ergenlerde farklıdır.")
     if extra:
         notes.append(extra)
 
@@ -341,7 +344,8 @@ def interpret_value(
         notes.append(CRITICAL_NOTE)
     elif status in ("low", "high"):
         notes.insert(0, f"Referans aralığının {'altında' if status == 'low' else 'üzerinde'}.")
-    res.note = " ".join(notes)
+    res.own_note = " ".join(notes)
+    res.note = " ".join(notes + res.general_notes)
     return res
 
 

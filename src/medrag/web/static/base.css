@@ -517,7 +517,6 @@ progress.progress::-moz-progress-bar { background: var(--accent); border-radius:
   #step-3 > h2, #step-3 > .card:first-of-type, #step-3 > #care-card, #step-3 > .sources, #step-3 > .disclaimer, #step-3 > .stack-sm { grid-column: 1 / -1; }
   #step-3 > .stack-sm { flex-direction: row; }
   #step-3 > .stack-sm .btn { width: auto; flex: none; }
-  #step-3 ul.list { padding-left: 20px; border: 0; box-shadow: none; border-radius: 0; background: none; overflow: visible; display: grid; gap: var(--sp-2); }
   #qcard { padding: var(--sp-6); }
   #qtext { font-size: var(--fs-xl) !important; letter-spacing: -.015em; }
 

@@ -35,6 +35,9 @@
 .verify-note ul { margin: var(--sp-1) 0 0; padding-left: 18px; }
 .verify-note li { margin-bottom: 2px; }
 
+.retry { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.retry[hidden] { display: none; }
+
 /* Kaynaklar */
 .sources { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 2px var(--sp-3); }
 .sources > summary { list-style: none; display: flex; align-items: center; gap: 6px; min-height: 36px; font-weight: 600; color: var(--muted); }
