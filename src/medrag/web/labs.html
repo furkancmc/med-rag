@@ -14,6 +14,7 @@
   .tabs button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
   .tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pane { display: grid; gap: var(--sp-4); min-width: 0; align-content: start; }
   [hidden] { display: none !important; }
   .lab-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--surface); }
   .lab-row .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -42,7 +43,7 @@
       <div class="brand">
         <img class="brand-mark" src="/static/icons/icon.svg" alt="" width="36" height="36">
         <div>
-          <h1>Tahlil Yorumu</h1>
+          <h1>Tahlil Yorumu <span class="beta" title="Hekim onayı bekleniyor">Beta</span></h1>
           <p>Sonuçlarınızı girin ya da fotoğrafını çekin; değerler referans aralığıyla karşılaştırılır.</p>
         </div>
       </div>
@@ -57,7 +58,8 @@
         laboratuvardan laboratuvara değişir. Bu sayfa tanı koymaz.
       </div>
 
-      <section class="card stack pane-in" aria-label="Değer ekleme">
+      <div class="pane pane-in">
+      <section class="card stack" aria-label="Değer ekleme">
         <div class="tabs" role="tablist">
           <button type="button" role="tab" id="tab-manual" aria-selected="true" aria-controls="panel-manual">Değerleri gir</button>
           <button type="button" role="tab" id="tab-photo" aria-selected="false" aria-controls="panel-photo">Fotoğraftan oku</button>
@@ -88,7 +90,7 @@
         </div>
       </section>
 
-      <section class="card stack pane-in" aria-label="Değerleriniz">
+      <section class="card stack" aria-label="Değerleriniz">
         <h2 class="card-title">Değerleriniz</h2>
         <div class="grid2">
           <div class="field"><label class="label" for="sex">Cinsiyet</label>
@@ -102,7 +104,9 @@
         <div id="error" class="alert alert-danger" role="alert" hidden></div>
       </section>
 
-      <section id="out" class="stack pane-out" aria-live="polite" hidden>
+      </div>
+      <div class="pane pane-out">
+      <section id="out" class="stack" aria-live="polite" hidden>
         <div id="urgent" class="alert alert-danger" role="alert" hidden></div>
         <div class="card"><h2 class="card-title">Sonuçlar</h2><table class="res" id="res"></table><div id="res-notes" class="stack-sm small muted"></div></div>
         <div class="card"><h2 class="card-title">Açıklama</h2><div id="explain" class="prose"></div></div>
@@ -110,7 +114,7 @@
         <p class="disclaimer" id="disclaimer"></p>
       </section>
 
-      <section class="card stack pane-out" aria-label="İlaç kutusu tanıma">
+      <section class="card stack" aria-label="İlaç kutusu tanıma">
         <h2 class="card-title">İlaç kutusunu oku</h2>
         <p class="muted small" style="margin:0">İlaç kutusunun fotoğrafından adı ve etken maddeyi okur. Doz önerisi vermez. Görsel, okunmak üzere Evren API servisine gönderilir.</p>
         <input id="med-file" class="input" type="file" accept="image/*" aria-label="İlaç kutusu fotoğrafı">
@@ -118,6 +122,7 @@
           <span id="med-status" class="inline-note" role="status"></span></div>
         <div id="med-out" class="stack-sm" hidden></div>
       </section>
+      </div>
     </div>
   </main>
   <nav id="app-nav"></nav>

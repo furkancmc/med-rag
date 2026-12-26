@@ -199,3 +199,21 @@ def test_hakkinda_olcum_ozeti_gorunur(open_page, base):
     page.goto(base + "/about")
     page.wait_for_selector("#eval-section:not([hidden])")
     assert "güvenlik senaryosu geçti" in page.locator("#eval-box").inner_text()
+
+
+def test_masaustunde_tahlil_kartlari_ust_uste_binmez(open_page, base):
+    page = open_page("masaustu")
+    page.goto(base + "/labs")
+    page.locator("#test-list option").nth(20).wait_for(state="attached")
+    for test, value in (("Hemoglobin", "10,8"), ("Glukoz", "126"), ("TSH", "2,1")):
+        page.fill("#picker", test)
+        page.click("#add-test")
+        page.locator('.lab-row [data-f="value"]').last.fill(value)
+    page.click("#interpret")
+    page.wait_for_selector("#out:not([hidden])")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    gap = page.evaluate(
+        "document.getElementById('med-file').closest('section').getBoundingClientRect().top"
+        " - document.getElementById('out').getBoundingClientRect().bottom"
+    )
+    assert gap >= 0

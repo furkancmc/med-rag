@@ -314,7 +314,7 @@
     const here = location.pathname.replace(/\/$/, "") || "/";
     nav.innerHTML =
       '<div class="nav-brand"><img class="brand-mark" src="/static/icons/icon.svg" alt="" width="40" height="40">' +
-      "<div><strong>Sağlık Asistanı</strong><span>Kaynaklara dayanan sağlık bilgisi</span></div></div>" +
+      "<div><strong>Sağlık Asistanı <span class=\"beta\" title=\"Hekim onayı bekleniyor\">Beta</span></strong><span>Kaynaklara dayanan sağlık bilgisi</span></div></div>" +
       "<ul>" +
       PAGES.map((p) => {
         const current = here === p.href || (p.href !== "/" && here.startsWith(p.href));
