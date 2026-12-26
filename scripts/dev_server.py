@@ -61,6 +61,13 @@ class FakeService:
         elif "hata" in q:
             yield {"type": "error", "text": "Şu an cevap veremiyorum, lütfen biraz sonra tekrar deneyin."}
             return
+        elif "merhaba" in q:
+            yield {"type": "sources", "items": SOURCES}
+            text = "Merhaba! Sağlıkla ilgili bir sorunuz varsa yardımcı olabilirim.\n\n" + DISCLAIMER
+        elif "yarım" in q:
+            yield {"type": "sources", "items": SOURCES}
+            yield {"type": "token", "text": "Bu cevap yarıda [1]"}
+            return
         elif "doz" in q or "kaç mg" in q:
             yield {"type": "sources", "items": SOURCES[:1]}
             text = "İlaç dozu söyleyemem; doğru doz kişiye göre değişir. Lütfen eczacınıza ya da hekiminize danışın.\n\n" + DISCLAIMER
@@ -94,7 +101,7 @@ def build_app(access_code: str | None = None):
                     {"source": "Vikipedi (tr)", "license": "CC BY-SA 4.0", "documents": 300, "chunks": 2500},
                 ],
                 "models": {"chat": "auto"},
-                "eval": {"recall_at_1": 0.82, "recall_at_5": 0.96, "mrr": 0.88, "queries": 150},
+                "eval": {},
             }
 
     if "/api/feedback" not in have:

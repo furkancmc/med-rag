@@ -78,7 +78,7 @@
         <div id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" class="stack" hidden>
           <div class="field">
             <label class="label" for="lab-file">Tahlil sonucu fotoğrafı</label>
-            <input id="lab-file" class="input" type="file" accept="image/*" capture="environment">
+            <input id="lab-file" class="input" type="file" accept="image/*">
             <span class="hint">Düz, net ve iyi aydınlatılmış bir fotoğraf en iyi sonucu verir. Görsel okunmak üzere Evren API servisine gönderilir, bu uygulamada saklanmaz. Ad ve T.C. kimlik numarasını kapatın.</span>
           </div>
           <img id="lab-preview" class="preview" alt="Seçilen tahlil fotoğrafı" hidden>
@@ -92,7 +92,7 @@
         <h2 class="card-title">Değerleriniz</h2>
         <div class="grid2">
           <div class="field"><label class="label" for="sex">Cinsiyet</label>
-            <select id="sex" class="select"><option value="">Belirtmek istemiyorum</option><option value="female">Kadın</option><option value="male">Erkek</option></select></div>
+            <select id="sex" class="select"><option value="">Belirtilmedi</option><option value="female">Kadın</option><option value="male">Erkek</option></select></div>
           <div class="field"><label class="label" for="age">Yaş</label>
             <input id="age" class="input" type="number" inputmode="numeric" min="0" max="120" placeholder="isteğe bağlı"></div>
         </div>
@@ -104,17 +104,17 @@
 
       <section id="out" class="stack pane-out" aria-live="polite" hidden>
         <div id="urgent" class="alert alert-danger" role="alert" hidden></div>
-        <div class="card"><h2 class="card-title">Sonuçlar</h2><table class="res" id="res"></table></div>
+        <div class="card"><h2 class="card-title">Sonuçlar</h2><table class="res" id="res"></table><div id="res-notes" class="stack-sm small muted"></div></div>
         <div class="card"><h2 class="card-title">Açıklama</h2><div id="explain" class="prose"></div></div>
         <details class="card sources" id="sources-wrap" hidden><summary>Kaynaklar</summary><ol id="sources"></ol></details>
         <p class="disclaimer" id="disclaimer"></p>
       </section>
 
       <section class="card stack pane-out" aria-label="İlaç kutusu tanıma">
-        <h2 class="card-title">İlaç kutusu tanı</h2>
+        <h2 class="card-title">İlaç kutusunu oku</h2>
         <p class="muted small" style="margin:0">İlaç kutusunun fotoğrafından adı ve etken maddeyi okur. Doz önerisi vermez. Görsel, okunmak üzere Evren API servisine gönderilir.</p>
-        <input id="med-file" class="input" type="file" accept="image/*" capture="environment" aria-label="İlaç kutusu fotoğrafı">
-        <div class="row"><button type="button" id="med-read" class="btn" disabled>Tanı</button>
+        <input id="med-file" class="input" type="file" accept="image/*" aria-label="İlaç kutusu fotoğrafı">
+        <div class="row"><button type="button" id="med-read" class="btn" disabled>Oku</button>
           <span id="med-status" class="inline-note" role="status"></span></div>
         <div id="med-out" class="stack-sm" hidden></div>
       </section>
@@ -126,7 +126,7 @@
 <script>
 (function () {
   "use strict";
-  const { escapeHtml: esc, renderMarkdown, postJSON } = window.MedRAG;
+  const { escapeHtml: esc, renderMarkdown, postJSON, getJSON, uploadFile } = window.MedRAG;
   const $ = (id) => document.getElementById(id);
   const STATUS = { low: "Düşük", high: "Yüksek", normal: "Normal", critical: "Kritik", unknown: "Belirsiz" };
   let catalog = [];
@@ -137,13 +137,7 @@
   async function uploadImage(url, file) {
     if (!file) throw new Error("Önce bir fotoğraf seçin.");
     if (file.size > IMG_MAX) throw new Error("Görsel 8 MB'tan büyük olamaz.");
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch(url, { method: "POST", body: fd });
-    let data = null;
-    try { data = await res.json(); } catch (_) { /* boş gövde */ }
-    if (!res.ok) throw new Error((data && (data.detail || data.error)) || "Sunucu hatası (" + res.status + ")");
-    return data;
+    return uploadFile(url, file);
   }
 
   // --- Sekmeler ---
@@ -175,8 +169,7 @@
   }
   async function loadCatalog() {
     try {
-      const res = await fetch("/api/labs/tests");
-      catalog = (await res.json()).tests || [];
+      catalog = (await getJSON("/api/labs/tests")).tests || [];
     } catch (_) { catalog = []; }
     $("test-list").innerHTML = catalog.map((t) => '<option value="' + esc(t.name) + '"></option>').join("");
     if (!catalog.length) $("picker-msg").textContent = "Test listesi yüklenemedi; sayfayı yenileyin.";
@@ -277,10 +270,13 @@
     u.textContent = d.urgent ? d.urgent_message : "";
     $("res").innerHTML = d.results.map((r) => {
       const val = r.value == null ? "—" : (r.qualifier || "") + r.value + " " + (r.unit || "");
-      const sub = [fmtRange(r.range), r.note].filter(Boolean).map((s) => '<span class="sub">' + esc(s) + "</span>").join("");
+      const sub = [fmtRange(r.range), r.own_note].filter(Boolean).map((s) => '<span class="sub">' + esc(s) + "</span>").join("");
       return '<tr><td class="n">' + esc(r.name) + sub + '</td><td class="v">' + esc(val) + "<br>" +
         '<span class="badge status-' + esc(r.status) + '">' + esc(STATUS[r.status] || r.status) + "</span></td></tr>";
     }).join("");
+    // Her satır için aynı olan notlar tablonun altında bir kez yazılır.
+    const general = [...new Set(d.results.flatMap((r) => r.general_notes))];
+    $("res-notes").innerHTML = general.map((n) => "<div>" + esc(n) + "</div>").join("");
     $("explain").innerHTML = renderMarkdown(d.explanation || "");
     $("sources-wrap").hidden = !d.sources.length;
     $("sources").innerHTML = d.sources.map((s) =>

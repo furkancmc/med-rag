@@ -27,8 +27,8 @@
   .actions .btn-primary { flex: 1; }
   .result-head { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
   .result-head .badge { font-size: 15px; padding: 6px 14px; }
-  .list { margin: 0; padding-left: 20px; }
-  .list li { margin-bottom: 4px; }
+  .points { margin: 0; padding-left: 20px; }
+  .points li { margin-bottom: 4px; }
   .count { font-size: 13px; color: var(--muted); }
   .err { margin-top: 4px; }
   #emergency { display: none; }
@@ -125,9 +125,9 @@
           <div class="result-head"><span id="level-badge" class="badge"></span></div>
           <div class="prose" id="summary"></div>
         </div>
-        <div class="card" id="reasons-card"><h3 class="card-title">Neden bu sonuç?</h3><ul class="list" id="reasons"></ul></div>
-        <div class="card" id="flags-card"><h3 class="card-title">Şunlar olursa hemen başvurun</h3><ul class="list" id="flags"></ul></div>
-        <div class="card" id="care-card"><h3 class="card-title">Evde dikkat edilebilecekler</h3><ul class="list" id="care"></ul></div>
+        <div class="card" id="reasons-card"><h3 class="card-title">Neden bu sonuç?</h3><ul class="points" id="reasons"></ul></div>
+        <div class="card" id="flags-card"><h3 class="card-title">Şunlar olursa hemen başvurun</h3><ul class="points" id="flags"></ul></div>
+        <div class="card" id="care-card"><h3 class="card-title">Evde dikkat edilebilecekler</h3><ul class="points" id="care"></ul></div>
         <details class="card sources" id="sources-card"><summary>Kaynaklar</summary><ol id="sources"></ol></details>
         <p class="disclaimer" id="disclaimer"></p>
         <div class="stack-sm">
