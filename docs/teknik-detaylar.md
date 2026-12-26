@@ -89,6 +89,7 @@ gerçek tarayıcıyla çalıştırıldı. **Testle** = yalnızca sahte servisler
 
 **Yenilenenler (20.10.2026):** güvenlik senaryoları gerçek vektör aramayla yeni kurallarla koşuldu (60/60, yanlış alarm 0/40); belirti senaryoları 19/19 uygun (aşırı triyaj 0, aşağı triyaj 0).
 **Acil tespiti ölçümü (20.10.2026):** kural tabanlı `check_emergency` DeepSeek'in ürettiği 541 Türkçe mesajla ölçüldü (`scripts/acil_olcum.py`, `eval/acil_tespit_results.md`). Kural genişletmeden önce kaçıran oran ~%29'du; genişletmeden sonra ayarlarken kullanılan kümelerde %98-100, ayarlamadan sonra üretilen bağımsız kümede (set3) %86 yakalama, acil olmayan 60 mesajda 1 yanlış alarm. Kendine zarar kategorisi dolaylı ifadelerde en zayıf halka; orada LLM sınıflandırıcısı ikinci katman olarak kalır. Genel bilgi/önleme soruları ("... nasıl önlenir") kişisel aciliyet işareti yoksa acil sayılmaz; kendine zarar her zaman acildir.
+**Sürüm 1.0.0 (27.12.2026):** güvenlik senaryoları 60/60, belirti senaryoları 19/19. Acil tespiti, kurallar commit'lendikten sonra bir kez ölçülen set5'te: yalnız kurallar 144/201 (%72, yanlış alarm 13/100), kurallar + LLM 187/201 (%93, LLM'in ek yanlış alarmı 1/100). Aynı kurallar ayar kümelerinde %90-100 veriyor; aradaki fark, ayar kümesindeki oranın gerçek başarıyı abarttığını gösterir. Cevap modelinde düşünme kapatıldı: aynı 3 soruda ilk metin 24-32 sn'den 6-13 sn'ye indi. Yavaş kalan sınıflandırıcının sonucu artık atılmaz, uyarı cevap sırasında ya da sonunda gösterilir.
 **Ertelenenler:** hekim incelemesi (`docs/hekim-inceleme-paketi.md`), gerçek telefon fotoğrafı ve gerçek ses denemesi. Ayrıntı: [Bilinen sınırlar](#20-bilinen-sınırlar).
 
 ---
@@ -168,7 +169,7 @@ Katmanlar arası sözleşmeler (`PLAN.md`): `Retriever.search(query, k)` arayüz
 | Vektör arama | `numpy` ile kosinüs benzerliği (düz dosya) | Bin düzeyindeki parça sayısı için vektör veritabanı gereksiz; dosya repoda durur, kurulum sıfır |
 | HTTP istemcisi | Standart kütüphane `urllib` | Çalışma zamanında ek bağımlılık yok; çok parçalı (multipart) gövdeyi kendimiz kuruyoruz |
 | Ayarlar | `pydantic-settings` (`MEDRAG_` önekli ortam değişkenleri) | Tek yerde, tür denetimli, `.env` destekli |
-| Test / kalite | `pytest`, `ruff` (BLE/PLW gibi ek kurallar açık) | 460 test, LLM ve embedding sahte servislerle |
+| Test / kalite | `pytest`, `ruff` (BLE/PLW gibi ek kurallar açık) | 631 test (24'ü tarayıcıda), LLM ve embedding sahte servislerle |
 | Konteyner | Docker (`python:3.12-slim`), docker-compose | Tek komutla çalışır; root olmayan kullanıcı, healthcheck |
 | Otomasyon | GitHub Actions | API'ye erişen ölçümler ve veri yenileme orada çalışır |
 | Tarayıcı QA | Playwright + Microsoft Edge | Gerçek tarayıcıda 390 px denemesi, ekran görüntüsü |
@@ -799,7 +800,7 @@ yedeği tuttu. Sonuçlar tek tek ana dala birleştirildi ve her birleştirmeden 
 | Vektör arama varsayılan; BM25 ve hybrid kodda ama kapalı | Ölçüm (BGE-M3, 500 soru): recall@5 0,78 vs 0,22 (BM25); hybrid daha önceki denemede vektörden kötüydü |
 | Embedding'i 1024 boyuta kesmek | Depolama 4'te 1, kalite kaybı küçük |
 | Düz dosya + numpy, vektör veritabanı yok | ~13–33 bin parça için fazlası gereksiz; repoda durur, kurulum sıfır |
-| Tüm LLM görevleri için `deepseek-v4.1-flash` | Proje sahibinin seçimi; yan görevlerde düşünme kapatıldı |
+| Tüm LLM görevleri için `deepseek-v4.1-flash` | Proje sahibinin seçimi; düşünme tüm görevlerde varsayılan olarak kapalı |
 | Reranker ve çoklu sorgu varsayılan kapalı | Ölçüldü: yalnız GPU'da, havuz 10 ve 600 karakterle faydalı; CPU'da çok yavaş |
 | Ücretli 8b embedding/reranker yerine yerel BGE-M3 | Masraf ve hız sınırı; yerel model API'ye bağımlılığı kaldırdı (bkz. Arama) |
 | Sınıflandırma kural tabanlı, LLM yalnızca açıklar (tahlil) | LLM'in sayı uydurma riski; kural tabanlı sonuç denetlenebilir |
@@ -817,7 +818,7 @@ yedeği tuttu. Sonuçlar tek tek ana dala birleştirildi ve her birleştirmeden 
 
 ```bash
 pip install -e ".[dev]"
-pytest          # 460 test geçti, 1 atlandı; API'ye dokunmaz, LLM ve embedding sahte servislerle
+pytest          # 631 test geçti, 1 atlandı; API'ye dokunmaz, LLM ve embedding sahte servislerle
 ruff check .    # temiz
 ```
 
@@ -843,7 +844,7 @@ tanımla (otomatik bulunur); bağımlılık için `Depends(deps.get_llm)` / `Dep
 - **Reranker para değil gecikme maliyetidir** (model yerel). Ölçüldü: havuz 10'da GPU'da ~100 ms, CPU'da ~8-10 sn;
   havuz 40'ta GPU'da ~430 ms, CPU'da ~40 sn. Bu yüzden varsayılan kapalı, GPU'lu kurulumda açılır (bkz. Arama).
 - **Düşünen model (deepseek) yavaştır:** küçük bir istek bile düşünme bütçesini tüketebilir; belirti senaryosu
-  başına ~130 sn ölçüldü. Yan görevlerde düşünme kapatılır; ana cevaplarda `answer_max_tokens` cömert tutulur.
+  başına ~130 sn ölçüldü. Düşünme 27.12.2026'dan beri her yerde kapalıdır; ana cevaplarda `answer_max_tokens` cömert tutulur.
 - **Hız sınırı:** Evren API aynı anda çok istekte 429 verir (özellikle `glm-5.3`); toplu işler düşük eşzamanlılıkla ve başarısız satırları yeniden deneyen
   `scripts/agents/run_task.py` ile çalıştırıldı.
 
