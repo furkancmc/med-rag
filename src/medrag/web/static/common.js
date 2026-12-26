@@ -56,6 +56,21 @@
     remove(k) { try { localStorage.removeItem(k); } catch (_) { /* yok say */ } },
   };
 
+  // ---- Sayfalar arası soru taşıma ----
+  // Soru sağlık bilgisi içerir; URL'ye yazılmaz (sunucu logu, tarayıcı geçmişi ve önbelleğe sızardı).
+  const PREFILL_KEY = "medrag_prefill";
+  function askInChat(question) {
+    try { sessionStorage.setItem(PREFILL_KEY, String(question || "").slice(0, 2000)); } catch (_) { /* boş açılır */ }
+    location.href = "/";
+  }
+  function takePrefill() {
+    try {
+      const q = sessionStorage.getItem(PREFILL_KEY);
+      sessionStorage.removeItem(PREFILL_KEY);
+      return q || "";
+    } catch (_) { return ""; }
+  }
+
   // ---- Tema: sistem / açık / koyu ----
   const THEME_KEY = "medrag_theme";
   const THEMES = ["system", "light", "dark"];
@@ -156,8 +171,8 @@
       if (first) first.focus();
     });
   }
-  function confirmDialog(title, body, confirmLabel = "Onayla") {
-    return openDialog({ title, body, confirmLabel }).then((v) => v === true);
+  function confirmDialog(title, body, confirmLabel = "Onayla", cancelLabel = "Vazgeç") {
+    return openDialog({ title, body, confirmLabel, cancelLabel }).then((v) => v === true);
   }
 
   // ---- Erişim kodu (isteğe bağlı; sunucu MEDRAG_ACCESS_CODE ile açar) ----
@@ -300,7 +315,7 @@
 
   window.MedRAG = {
     escapeHtml, renderMarkdown, streamSSE, postJSON, renderNav, PAGES, DISCLAIMER,
-    toast, uploadFile, getJSON, apiFetch, confirmDialog, store,
+    toast, uploadFile, getJSON, apiFetch, confirmDialog, store, askInChat, takePrefill,
     getTheme, setTheme, cycleTheme, mountThemeToggle,
   };
 

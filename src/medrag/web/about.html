@@ -95,8 +95,10 @@
           <ul class="layers">
             <li>Hesap açmanız gerekmez; sizi tanımlayan bir bilgi istenmez.</li>
             <li>Sohbet geçmişiniz yalnızca bu cihazın tarayıcısında durur. Sohbet ekranından silebilirsiniz.</li>
-            <li>Gönderdiğiniz görsel ve ses kayıtları sadece işlenmesi süresince bellekte tutulur, saklanmaz.</li>
-            <li>👍/👎 geri bildirimleri IP adresi olmadan kaydedilir.</li>
+            <li><strong>Dış servis:</strong> Yazdığınız soru, son mesajlarınız, belirti cevaplarınız, tahlil değerleriniz, görselleriniz ve ses kayıtlarınız; cevap üretmek için Evren API yapay zekâ servisine (evren-llmapi.ssyz.org.tr) gönderilir. O servisin saklama koşullarını bu uygulama belirlemez.</li>
+            <li>Bu yüzden ad, T.C. kimlik numarası, telefon gibi sizi tanıtan bilgileri yazmayın; fotoğrafta görünüyorsa kapatın.</li>
+            <li>Bu uygulama görsel ve ses kayıtlarını sadece işlenmesi süresince bellekte tutar, saklamaz. Sorular sunucu loglarına yazılmaz.</li>
+            <li>👍/👎 oyları IP adresi olmadan kaydedilir. Soru ve cevap metni yalnızca 👎 sonrasında açıkça onaylarsanız saklanır.</li>
           </ul>
           <div class="row mt-2">
             <button type="button" class="btn btn-sm" id="clear-local">Bu cihazdaki sohbeti sil</button>

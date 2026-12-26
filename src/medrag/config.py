@@ -99,6 +99,7 @@ class Settings(BaseSettings):
 
     # --- Sunucu (iş akışı F) ---
     access_code: str | None = None  # MEDRAG_ACCESS_CODE; doluysa /chat ve /api/* X-Access-Code ister
+    admin_code: str | None = None  # MEDRAG_ADMIN_CODE; metrik ve geri bildirim özeti X-Admin-Code ister, boşsa kapalı
     # Hız sınırı (IP başına, token bucket): burst = en fazla ani istek, per_min = dakikadaki dolum.
     rate_limit_enabled: bool = True
     rate_chat_burst: int = 20  # /chat, /api/chat, /api/assess/*, /api/labs/interpret

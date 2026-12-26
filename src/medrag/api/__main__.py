@@ -2,7 +2,7 @@ import uvicorn
 
 
 def main() -> None:
-    uvicorn.run("medrag.api.main:app", host="0.0.0.0", port=8000)
+    uvicorn.run("medrag.api.main:app", host="0.0.0.0", port=8000, proxy_headers=False, access_log=False)
 
 
 if __name__ == "__main__":

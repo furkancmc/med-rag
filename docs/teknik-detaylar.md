@@ -365,7 +365,7 @@ python -m medrag.index embed --backend local --bench 200        # hız/VRAM öl�
 python -m medrag.index embed --backend local                    # tüm parçalar -> data/index_bge_m3 (artımlı)
 python -m medrag.eval run --methods bm25,vector --workers 1 \
     --out-md eval/results_bge_m3.md --out-json eval/results_bge_m3.json
-uvicorn medrag.api.main:app                                     # sunucu (varsayılan: yerel embedding)
+python -m medrag.api                                            # sunucu (varsayılan: yerel embedding)
 ```
 
 Ayarlar: `MEDRAG_EMBED_BACKEND=local|api` (varsayılan `local`), `MEDRAG_LOCAL_EMBED_MODEL` (`BAAI/bge-m3`),
@@ -651,7 +651,7 @@ docker run -p 8000:8000 -e EVREN_API_KEY=... medrag
 docker compose up -d --build
 ```
 
-- `python:3.12-slim`, **root olmayan kullanıcı** (`medrag`, uid 10001), `HEALTHCHECK` (`/health`), `--proxy-headers`,
+- `python:3.12-slim`, **root olmayan kullanıcı** (`medrag`, uid 10001), `HEALTHCHECK` (`/health`), uvicorn vekil başlığı ve erişim logu kapalı,
   `PORT` ve `WEB_CONCURRENCY` ortam değişkenleriyle ayarlanır.
 - Doğrulama (17.10.2026): imaj derlendi; konteyner `healthy`; `/health`, `/`, `/assess`, `/labs`, `/about` 200;
   CSP başlığı ve `/api/meta/info` geliyor; kullanıcı `medrag`.
@@ -740,8 +740,8 @@ Ayarlar `MEDRAG_` önekli ortam değişkenleri ya da `.env` ile verilir (`.env.e
 | `POST /api/vision/lab-report` | Tahlil fotoğrafı (multipart `file`) → okunan satırlar (onay için) |
 | `POST /api/vision/medicine` | İlaç kutusu fotoğrafı → ad, etken madde, güç, form (doz yok) |
 | `POST /api/speech/transcribe` | Ses (webm/ogg/mp4/mpeg/wav, ≤10 MB) → `{"text"}` |
-| `POST /api/feedback` | `{rating: 1\|-1, page, question?, answer?, comment?}` → `{"ok":true}` (IP yok) |
-| `GET /api/feedback/summary`, `GET /api/meta/metrics` | Özet ve metrikler (erişim koduyla korunur) |
+| `POST /api/feedback` | `{rating: 1\|-1, page, share_content?, question?, answer?, comment?}` → `{"ok":true}` (IP yok; soru/cevap yalnızca `share_content: true` ise saklanır) |
+| `GET /api/feedback/summary`, `GET /api/meta/metrics` | Özet ve metrikler (`X-Admin-Code` = `MEDRAG_ADMIN_CODE`; kod tanımsızsa kapalı) |
 | `GET /api/meta/info` | Sürüm, kaynak başına belge/parça sayısı, modeller, değerlendirme özeti |
 
 ```bash

@@ -79,7 +79,7 @@
           <div class="field">
             <label class="label" for="lab-file">Tahlil sonucu fotoğrafı</label>
             <input id="lab-file" class="input" type="file" accept="image/*" capture="environment">
-            <span class="hint">Düz, net ve iyi aydınlatılmış bir fotoğraf en iyi sonucu verir. Görsel saklanmaz.</span>
+            <span class="hint">Düz, net ve iyi aydınlatılmış bir fotoğraf en iyi sonucu verir. Görsel okunmak üzere Evren API servisine gönderilir, bu uygulamada saklanmaz. Ad ve T.C. kimlik numarasını kapatın.</span>
           </div>
           <img id="lab-preview" class="preview" alt="Seçilen tahlil fotoğrafı" hidden>
           <div class="row"><button type="button" id="lab-read" class="btn btn-primary" disabled>Değerleri oku</button>
@@ -112,7 +112,7 @@
 
       <section class="card stack pane-out" aria-label="İlaç kutusu tanıma">
         <h2 class="card-title">İlaç kutusu tanı</h2>
-        <p class="muted small" style="margin:0">İlaç kutusunun fotoğrafından adı ve etken maddeyi okur. Doz önerisi vermez.</p>
+        <p class="muted small" style="margin:0">İlaç kutusunun fotoğrafından adı ve etken maddeyi okur. Doz önerisi vermez. Görsel, okunmak üzere Evren API servisine gönderilir.</p>
         <input id="med-file" class="input" type="file" accept="image/*" capture="environment" aria-label="İlaç kutusu fotoğrafı">
         <div class="row"><button type="button" id="med-read" class="btn" disabled>Tanı</button>
           <span id="med-status" class="inline-note" role="status"></span></div>
@@ -344,7 +344,8 @@
           .filter((p) => p[1]).map((p) => "<div><strong>" + esc(p[0]) + ":</strong> " + esc(p[1]) + "</div>").join("");
         out.innerHTML = parts +
           '<div class="small muted">Okuma güveni: ' + esc({ high: "yüksek", medium: "orta", low: "düşük" }[d.confidence] || "düşük") + ". Lütfen kutuyla karşılaştırın.</div>" +
-          '<a class="btn btn-primary link-btn" href="/?q=' + encodeURIComponent(d.suggested_question || "") + '">Sohbette sor</a>';
+          '<a class="btn btn-primary link-btn" href="/" data-ask>Sohbette sor</a>';
+        out.querySelector("[data-ask]").addEventListener("click", (e) => { e.preventDefault(); window.MedRAG.askInChat(d.suggested_question); });
       }
     } catch (e) {
       $("med-status").textContent = "";

@@ -22,6 +22,8 @@ ENV MEDRAG_DATA_DIR=/app/data \
     MEDRAG_EVAL_DIR=/app/eval \
     PORT=8000 \
     WEB_CONCURRENCY=1
+# uvicorn'un kendi vekil başlığı desteği ve erişim logu kapalıdır: ilki sahte X-Forwarded-For ile hız sınırını
+# aşmaya, ikincisi IP ve sorgu metnini loga yazmaya yol açar. İkisini de uygulamanın ara katmanı yönetir.
 # EVREN_API_KEY (sohbet LLM'i için) çalıştırırken verilir. Ters vekil arkasındaysanız MEDRAG_TRUST_PROXY_HEADERS=1 ekleyin.
 USER medrag
 EXPOSE 8000
@@ -29,4 +31,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
     CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('PORT','8000'), timeout=4)"
 
-CMD ["sh", "-c", "exec uvicorn medrag.api.main:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "exec uvicorn medrag.api.main:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY} --no-proxy-headers --no-access-log"]

@@ -8,6 +8,9 @@ Ortak gereksinimler: `EVREN_API_KEY` ortam değişkeni (sır olarak girin), sunu
 - `Caddyfile` + `docker-compose.yml`: kendi VPS'inizde otomatik HTTPS.
 - `medrag.service`: Docker olmadan systemd ile çalıştırma.
 
+Metrikler (`/api/meta/metrics`) ve geri bildirim özeti yalnızca `MEDRAG_ADMIN_CODE` tanımlıysa, `X-Admin-Code`
+başlığıyla açılır.
+
 Ters vekil arkasında `MEDRAG_TRUST_PROXY_HEADERS=1` açın; aksi halde hız sınırı tüm
 kullanıcıları vekil IP'si olarak görür. Genel yayında `MEDRAG_ACCESS_CODE` ve `MEDRAG_HSTS=1`
 önerilir. Mikrofon ve kamera yalnızca HTTPS'te çalışır.

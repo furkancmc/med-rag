@@ -9,4 +9,4 @@ pip install -q -e ".[dev]"
 [ -f .env ] || cp .env.example .env
 echo "Kurulum tamam. Başlatmak için:"
 echo "  export EVREN_API_KEY=...   # anahtarını buraya yaz"
-echo "  PYTHONPATH=src uvicorn medrag.api.main:app --host 0.0.0.0 --port 8000"
+echo "  PYTHONPATH=src python -m medrag.api"

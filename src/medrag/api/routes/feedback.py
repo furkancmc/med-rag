@@ -1,4 +1,4 @@
-"""Geri bildirim: POST /api/feedback (kayıt) ve GET /api/feedback/summary (özet, erişim koduyla korunur)."""
+"""Geri bildirim: POST /api/feedback (kayıt) ve GET /api/feedback/summary (özet, yönetici koduyla korunur)."""
 
 import json
 import re
@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from medrag import deps
+from medrag.api.admin import require_admin
 from medrag.config import Settings
 
 router = APIRouter(prefix="/api/feedback")
@@ -22,6 +23,7 @@ PAGE_OK = re.compile(r"[^a-z0-9_-]")
 class FeedbackIn(BaseModel):
     rating: Literal[1, -1]
     page: str = Field(default="", max_length=40)
+    share_content: bool = False  # soru ve cevap yalnızca kullanıcı açıkça onaylarsa saklanır
     question: str | None = Field(default=None, max_length=2000)
     answer: str | None = Field(default=None, max_length=6000)
     comment: str | None = Field(default=None, max_length=1000)
@@ -60,7 +62,7 @@ def post_feedback(body: FeedbackIn, settings: Annotated[Settings, Depends(deps.g
         "rating": body.rating,
         "page": PAGE_OK.sub("", body.page.lower())[:40] or "unknown",
     }
-    for key in ("question", "answer", "comment"):
+    for key in ("question", "answer", "comment") if body.share_content else ("comment",):
         value = getattr(body, key)
         if value and value.strip():
             record[key] = value.strip()
@@ -68,7 +70,7 @@ def post_feedback(body: FeedbackIn, settings: Annotated[Settings, Depends(deps.g
     return {"ok": True}
 
 
-@router.get("/summary")
+@router.get("/summary", dependencies=[Depends(require_admin)])
 def summary(settings: Annotated[Settings, Depends(deps.get_settings)]) -> dict:
     path = feedback_path(settings)
     ratings: Counter[str] = Counter()

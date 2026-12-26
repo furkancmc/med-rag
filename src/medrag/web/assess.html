@@ -100,7 +100,7 @@
           </div>
           <button class="btn btn-primary btn-block" type="submit" id="start-btn">Devam</button>
         </form>
-        <p class="disclaimer">Bilgileriniz sunucuda saklanmaz. Bu araç teşhis koymaz; acil durumda doğrudan 112'yi arayın.</p>
+        <p class="disclaimer">Bilgileriniz sunucuda saklanmaz; değerlendirme için Evren API yapay zekâ servisine gönderilir. Bu araç teşhis koymaz; acil durumda doğrudan 112'yi arayın.</p>
       </section>
 
       <!-- Adım 2: sorular -->
@@ -292,7 +292,7 @@
     $("sources-card").hidden = !src.length;
     $("disclaimer").textContent = r.disclaimer || M.DISCLAIMER;
     const q = "Şikâyetim: " + state.complaint + ". Değerlendirme sonucu: " + (r.level_label || "") + ". Bu konuda daha fazla bilgi verir misiniz?";
-    $("chat-link").href = "/?q=" + encodeURIComponent(q);
+    $("chat-link").onclick = (e) => { e.preventDefault(); M.askInChat(q); };
     if (r.level === "emergency") showEmergency("Verdiğiniz bilgiler acil bir duruma işaret ediyor olabilir. Lütfen beklemeden **112**'yi arayın.");
     else $("emergency").classList.remove("show");
     show(3);

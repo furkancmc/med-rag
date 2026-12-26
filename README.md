@@ -96,7 +96,8 @@ karşılaştırıldı ama bir hekim onaylamadı), gerçek telefon fotoğrafı ve
 - **Doz filtresi:** Kaynakta yazsa bile doz içeren cümleler (rakamla ya da yazıyla) cevaptan çıkarılır.
 - **Telefona uygun:** Alt gezinme çubuğu, koyu/açık tema, ana ekrana eklenebilir (PWA). Masaüstünde yan menülü düzene geçer.
 - **Gizlilik:** Hesap yok. Görseller ve sesler yalnızca istek süresince bellekte işlenir, saklanmaz. Sohbet geçmişi
-  yalnızca kullanıcının tarayıcısında durur. Geri bildirim IP tutulmadan kaydedilir.
+  yalnızca kullanıcının tarayıcısında durur. Geri bildirim IP tutulmadan kaydedilir; soru ve cevap metni ancak
+  kullanıcı onaylarsa saklanır. Mesajlar, görseller ve sesler cevap üretmek için Evren API'ye gönderilir.
 
 **Diğer sayfalar (telefon):**
 
@@ -355,6 +356,7 @@ Ayarlar `MEDRAG_` önekli ortam değişkenleri ya da `.env` ile verilir (`.env.e
 | `MEDRAG_VERIFY_ENABLED` | `true` | Cevap doğrulama |
 | `MEDRAG_CLASSIFIER_ENABLED` | `true` | LLM acil sınıflandırıcı |
 | `MEDRAG_ACCESS_CODE` | boş | Doluysa `/chat` ve `/api/*` `X-Access-Code` ister |
+| `MEDRAG_ADMIN_CODE` | boş | Metrik ve geri bildirim özetini açar (`X-Admin-Code`); boşsa kapalı |
 
 ---
 
@@ -369,7 +371,8 @@ Ayarlar `MEDRAG_` önekli ortam değişkenleri ya da `.env` ile verilir (`.env.e
 | `GET /api/labs/tests`, `POST /api/labs/interpret` | Tahlil kataloğu ve yorumlama |
 | `POST /api/vision/lab-report`, `/api/vision/medicine` | Tahlil ve ilaç kutusu fotoğrafı okuma |
 | `POST /api/speech/transcribe` | Ses → metin |
-| `POST /api/feedback` | 👍/👎 geri bildirimi (IP tutulmaz) |
+| `POST /api/feedback` | 👍/👎 geri bildirimi (IP tutulmaz; soru ve cevap yalnızca kullanıcı onaylarsa saklanır) |
+| `GET /api/feedback/summary`, `/api/meta/metrics` | Özet ve metrikler (`X-Admin-Code` ister) |
 | `GET /api/meta/info` | Sürüm, kaynak sayıları, modeller |
 
 ```bash

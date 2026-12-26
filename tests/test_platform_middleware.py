@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI, Request
@@ -227,13 +228,14 @@ def test_log_client_ip_opt_in():
 
 def test_metrics_recorded_and_endpoint_protected(monkeypatch, tmp_path):
     monkeypatch.setenv("MEDRAG_ACCESS_CODE", "kod")
+    monkeypatch.setenv("MEDRAG_ADMIN_CODE", "yonetici")
     monkeypatch.setenv("MEDRAG_ACCESS_LOG", "0")
     monkeypatch.setenv("MEDRAG_DATA_DIR", str(tmp_path))
     deps.reset()
     c = TestClient(create_app(FakeService()))
     c.get("/health")
     assert c.get("/api/meta/metrics").status_code == 401
-    snap = c.get("/api/meta/metrics", headers={"X-Access-Code": "kod"}).json()
+    snap = c.get("/api/meta/metrics", headers={"X-Access-Code": "kod", "X-Admin-Code": "yonetici"}).json()
     assert snap["requests_total"] >= 2
     assert "GET /health" in snap["routes"]
     assert snap["status"]["4xx"] >= 1
@@ -267,3 +269,17 @@ def test_warmup_loads_retriever_in_background(monkeypatch):
     assert done.wait(2) and calls
     monkeypatch.setattr("medrag.deps.get_retriever", lambda: 1 / 0)
     middleware._start_warmup()  # hata fırlatmaz
+
+
+def test_client_ip_ayri_baslik_satirlarinda_vekilin_ekledigini_alir():
+    headers = [(b"x-forwarded-for", b"9.9.9.9"), (b"x-forwarded-for", b"2.2.2.2")]
+    scope = {"client": ("1.1.1.1", 1), "headers": headers}
+    assert client_ip(scope, Settings(_env_file=None, trust_proxy_headers=True)) == "2.2.2.2"
+
+
+def test_sunucu_komutlari_vekil_basligina_ve_uvicorn_loguna_guvenmez():
+    root = Path(__file__).resolve().parent.parent
+    for name in ("Dockerfile", "deploy/medrag.service"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert "--no-proxy-headers" in text and "--no-access-log" in text, name
+        assert "forwarded-allow-ips" not in text, name
