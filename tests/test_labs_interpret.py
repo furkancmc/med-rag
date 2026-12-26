@@ -216,3 +216,24 @@ def test_report_range_takes_priority_and_builtin_range_recommends_doctor():
     builtin = interpret_value("Hemoglobin", 12.0, "g/dL", sex="female")
     assert builtin.range["basis"] == "builtin"
     assert "hekiminize danışın" in builtin.note
+
+
+@pytest.mark.parametrize("test,value,unit,status", [
+    ("Trombosit", "250.000", "/µL", "normal"), ("Trombosit", "250,000", "/mm3", "normal"),
+    ("Trombosit", "15.000", "/µL", "critical"), ("Lökosit", "7.500", "/µL", "normal"),
+    ("Lökosit", "7.500", "10^3/µL", "normal"), ("Trombosit", "250.000", "10^3/µL", "normal"),
+])
+def test_binlik_ayirici_sayim_biriminde_binlik_okunur(test, value, unit, status):
+    assert interpret_value(test, value, unit).status == status
+
+
+def test_binlik_ayirici_diger_birimlerde_ondalik_kalir():
+    assert parse_value("1.005") == (1.005, "")
+    assert parse_value("5.400", "mmol/L") == (5.4, "")
+    assert parse_value("0.500", "/µL") == (0.5, "")
+
+
+def test_binlik_ayirici_rapor_araliginda_da_gecerli():
+    r = interpret_value("Trombosit", "120.000", "/µL", "150.000", "450.000")
+    assert (r.status, r.range["low"], r.range["high"]) == ("low", 150000.0, 450000.0)
+    assert parse_range("150.000-450.000", "/µL") == (150000.0, 450000.0)

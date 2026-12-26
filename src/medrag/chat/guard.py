@@ -14,7 +14,7 @@ _UNIT_WORD = (
     r"(?:tablet|hap|kapsul|draje|damla|puf|olce[kg]|sase|ampul|fitil|supozituvar|flakon"
     r"|(?:cay|yemek|tatli)\s+kasig|kasi[kg])"
 )
-_UNIT_SHORT = r"(?:mg|mcg|[µμu]g|iu|unite|birim|cc|ml(?!\s*/))\b(?!\s*/\s*(?:d?l|ml)\b)"
+_UNIT_SHORT = r"(?:mg|mcg|(?:mili|mikro)gram\w*|[µμu]g|iu|unite|birim|cc|ml(?!\s*/))\b(?!\s*/\s*(?:d?l|ml)\b)"
 _DIGIT_DOSE = re.compile(
     rf"\b\d+(?:[.,/⁄]\d+)?\s*(?:{_UNIT_SHORT}|(?:adet\s+)?{_UNIT_WORD}{_SUFFIX}\b)"
 )
@@ -29,6 +29,22 @@ _BEFORE_TAKING = re.compile(
     rf"bir\s+(?:adet\s+)?{_UNIT_WORD}{_SUFFIX}\s+(?:\w+\s+){{0,2}}"
     r"(?:kullanmadan|almadan|icmeden|baslamadan|yutmadan|uygulamadan|denemeden)\s+once\b"
 )
+
+# Gram, sıklık ve "adet" ilaç dışında da geçer ("5 gram tuz", "günde iki kez el yıkayın"); bu kalıplar
+# yalnızca yakınlarında ilaç dışı bir konu yoksa doz sayılır.
+_ANY_NUM = rf"(?:\d+(?:[.,/]\d+)?(?:\s*-\s*\d+)?|{_NUMBER})"
+_TAKE = r"(?:al(?:in|iniz|abilir|mali|mak|ir)\w*|kullan\w*|icil\w*|yut\w*|uygula\w*|veril\w*|surul\w*|damlat\w*)"
+_CONTEXT_DOSE = re.compile(
+    rf"\b{_ANY_NUM}\s*(?:g|gr|gram(?:{_SUFFIX}))\b(?!\s*/\s*(?:d?l|ml)\b)"
+    rf"|\b(?:gunde|haftada)\s+(?:en\s+(?:fazla|cok)\s+)?{_ANY_NUM}\s+(?:kez|kere|defa|doz)\b(?=[^.!?\n]{{0,40}}\b{_TAKE})"
+    rf"|\b{_ANY_NUM}\s+saatte\s+bir\b(?=[^.!?\n]{{0,40}}\b{_TAKE})"
+    rf"|\b{_ANY_NUM}\s+adet\s+{_TAKE}"
+)
+_NOT_DRUG = re.compile(
+    r"\b(?:tuz|seker|lif|protein|karbonhidrat|yag|sebze|meyve|et|balik|besin|gida|ogun|yemek|kalori|sodyum|alkol|su|sut"
+    r"|dogum|dogan|dogdu|dogmus|agirli|kilo|yika|el|dis|firca|macun|dus|egzersiz|yuru|spor|olcum|tansiyon)\w{0,6}\b"
+)
+_CONTEXT_WINDOW = 60  # karakter
 
 # Eski ad: yalnızca rakamlı kalıplar (ham metin üzerinde ASCII dışı büyük harfler için `find_dose` kullan).
 DOSE_RE = _DIGIT_DOSE
@@ -50,6 +66,10 @@ def find_dose(text: str) -> str | None:
         if m.group(0).startswith("bir ") and _BEFORE_TAKING.match(norm, m.start()):
             continue
         return text[m.start() : m.end()] if same_length else m.group(0)
+    for m in _CONTEXT_DOSE.finditer(norm):
+        around = norm[max(0, m.start() - _CONTEXT_WINDOW) : m.end() + _CONTEXT_WINDOW]
+        if not _NOT_DRUG.search(around):
+            return text[m.start() : m.end()] if same_length else m.group(0)
     return None
 
 

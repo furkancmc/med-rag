@@ -90,8 +90,20 @@ def _to_float(raw: str) -> float:
     return float(s)
 
 
-def parse_value(raw: str | float) -> tuple[float, str]:
-    """'5,4' -> (5.4, ''), '<0.5' -> (0.5, '<'). Geçersizse ValueError."""
+_THOUSANDS = re.compile(r"[1-9]\d{0,2}[.,]\d{3}")
+_COUNT_UNITS = {"/ul", "/mm3"}
+
+
+def is_count_unit(unit: str | None) -> bool:
+    """Hücre sayımı birimi mi ("/µL", "/mm3")? Bu birimlerde sonuç tam sayıdır, ondalık olmaz."""
+    return bool(unit) and norm_unit(unit) in _COUNT_UNITS
+
+
+def parse_value(raw: str | float, unit: str | None = None) -> tuple[float, str]:
+    """'5,4' -> (5.4, ''), '<0.5' -> (0.5, '<'). Geçersizse ValueError.
+
+    '250.000' iki anlama gelir; sayım biriminde binlik (250000), diğer birimlerde ondalık (250.0) okunur.
+    """
     if isinstance(raw, bool):
         raw = str(raw)  # True/False sayı sayılmaz; aşağıda ValueError olur
     if not isinstance(raw, str):
@@ -102,24 +114,26 @@ def parse_value(raw: str | float) -> tuple[float, str]:
     body = (m.group(2) if m else "").strip()
     if not re.fullmatch(_NUM, body.replace(" ", "")):
         raise ValueError(f"sayı okunamadı: {raw!r}")
+    if is_count_unit(unit) and _THOUSANDS.fullmatch(body.replace(" ", "")):
+        body = re.sub(r"[.,]", "", body)
     return _to_float(body), qual
 
 
-def parse_range(text: str | None) -> tuple[float | None, float | None] | None:
+def parse_range(text: str | None, unit: str | None = None) -> tuple[float | None, float | None] | None:
     """'3.5-5.0' -> (3.5, 5.0); '<5' -> (None, 5.0); '>4' -> (4.0, None). Okunamazsa None."""
     if not text:
         return None
     s = str(text).strip().replace("–", "-").replace("—", "-").replace("~", "-")
     m = re.fullmatch(rf"\s*({_NUM})\s*(?:-|/|ile|to)\s*({_NUM})\s*(?:[^\d\s].*)?", s)
     if m:
-        low, high = _to_float(m.group(1)), _to_float(m.group(2))
+        low, high = parse_value(m.group(1), unit)[0], parse_value(m.group(2), unit)[0]
         return (low, high) if low <= high else None
     m = re.match(rf"\s*(<=|<|≤)\s*({_NUM})", s)
     if m:
-        return None, _to_float(m.group(2))
+        return None, parse_value(m.group(2), unit)[0]
     m = re.match(rf"\s*(>=|>|≥)\s*({_NUM})", s)
     if m:
-        return _to_float(m.group(2)), None
+        return parse_value(m.group(2), unit)[0], None
     return None
 
 
@@ -263,7 +277,7 @@ def interpret_value(
         return Result(None, test_name.strip(), None, unit_s,
                       note="Bu test listemizde yok; yorumlanamadı. Raporunuzdaki referans aralığına bakın.")
     try:
-        v, qual = parse_value(value)
+        v, qual = parse_value(value, unit_s)
     except ValueError:
         return Result(test.id, test.name, None, unit_s, note="Değer sayı olarak okunamadı.")
     res = Result(test.id, test.name, v, unit_s or test.unit, qualifier=qual)
@@ -284,9 +298,9 @@ def interpret_value(
     user_low = user_high = None
     try:
         if ref_low not in (None, ""):
-            user_low = parse_value(ref_low)[0]
+            user_low = parse_value(ref_low, unit_s)[0]
         if ref_high not in (None, ""):
-            user_high = parse_value(ref_high)[0]
+            user_high = parse_value(ref_high, unit_s)[0]
     except ValueError:
         user_low = user_high = None
 

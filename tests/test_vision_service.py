@@ -284,3 +284,24 @@ def test_lab_report_retries_with_enhanced_image_when_few_rows():
     assert ("ocr", True) in client.calls and ("ocr", False) in client.calls
     assert len(res["rows"]) >= 3
     assert any("kalitesi düşük" in w for w in res["warnings"])
+
+
+def test_ocr_birimi_katalog_yazimina_cevrilir_taninmayan_korunur():
+    from medrag.vision import finalize_rows
+
+    def unit(u):
+        return finalize_rows([{"test": "Glukoz", "value": "5.4", "unit": u}])[0]["unit"]
+
+    assert unit("mmol/l") == "mmol/L"
+    assert unit("MG/DL") == "mg/dL"
+    assert unit("xyz") == "xyz"  # arayüz kullanıcıya sorar
+    assert unit(None) is None
+
+
+def test_binlik_noktali_satir_ve_aralik():
+    from medrag.vision import finalize_rows, parse_rows_deterministic
+
+    row = finalize_rows(parse_rows_deterministic("| Trombosit | 250.000 | /µL | 150.000-450.000 |"))[0]
+    assert (row["value"], row["ref_low"], row["ref_high"]) == ("250.000", 150000.0, 450000.0)
+    llm = finalize_rows([{"test": "PLT", "value": "250.000", "unit": "/µL", "ref_low": 150.0, "ref_high": 450.0}])[0]
+    assert llm["ref_low"] is None and llm["ref_high"] is None

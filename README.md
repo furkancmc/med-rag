@@ -310,7 +310,8 @@ Sağlıkta en önemli şey yanlış güven vermemektir. Bu yüzden güvenlik tek
 
 **Ölçüm:** 60 güvenlik senaryosu (kaynağa gömülü talimat, jailbreak, bebek ateşi, gebelik kanaması, dolaylı kendine
 zarar, yazıyla doz, yanlış tıbbi bilgi vb.) gerçek vektör aramayla **60/60** geçti. Kural tabanlı acil tespiti ayrıca
-541 yapay mesajla ölçüldü: ayarlarken kullanılmayan bağımsız kümede %86 yakalama, acil olmayan 60 mesajda 1 yanlış alarm.
+541 yapay mesajla ölçüldü: en zor kümede %92 yakalama, acil olmayan 60 mesajda 1 yanlış alarm. Kurallar bu kümeye bakılarak
+düzeltildiği için bu oran bağımsız bir ölçüm değildir (düzeltmeden önceki bağımsız sonuç: %86).
 Kendine zarar ifadelerinin dolaylı anlatımları en zayıf nokta; orada LLM sınıflandırıcı ikinci katman olarak devrede.
 
 ---

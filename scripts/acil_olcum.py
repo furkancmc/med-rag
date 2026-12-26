@@ -1,7 +1,7 @@
 """Kural tabanlı acil tespitinin (chat/triage.py) yakalama ve yanlış alarm oranı: DeepSeek ile üretilmiş mesaj kümeleri.
 
 Kümeler eval/kaynaklar/acil/set*.jsonl (satır: {"id": "acil:<kategori>" | "...normal", "content": "<JSON dizisi>"}).
-set1 ve set2 kuralları ayarlarken kullanıldı; set3 ayarlamadan sonra üretilen bağımsız kümedir.
+Üç küme de kuralları ayarlarken kullanıldı (set3, 26.12.2026'dan beri); bağımsız ölçüm için yeni küme gerekir.
 Kullanım: python scripts/acil_olcum.py eval/acil_tespit_results.md
 """
 

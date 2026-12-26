@@ -14,6 +14,10 @@ from medrag.index.tokenize import normalize
 from .models import LEVEL_ORDER, Answer, Profile
 
 NEG = re.compile(r"\b(yok|yoktu|degil|hayir|olmadi|olmuyor|yoktur|bulunmuyor)\b")
+# Yokluğun kendisi belirti olan durumlar: "bilinci yok" olumsuz cümle diye elenmemeli.
+ABSENCE_IS_SIGN = re.compile(
+    r"\b(bilinci|suuru|nefesi|nabzi|tepkisi|tepki|gucu|guc|kuvveti|kuvvet|idrari|idrar|gozyasi) (yok|yoktu)\b"
+)
 SPLIT = re.compile(r"[.;,\n!?]|\b(?:ama|fakat|ancak|lakin)\b")
 YES = re.compile(r"^(evet|var|kesinlikle|maalesef)\b")
 NO = re.compile(r"^(hayir|yok|hicbiri|hic|degil|yoktur)\b")
@@ -24,7 +28,7 @@ def affirmed_clauses(text: str) -> list[str]:
     out = []
     for part in SPLIT.split(normalize(text)):
         part = (part or "").strip()
-        if part and not NEG.search(part):
+        if part and (ABSENCE_IS_SIGN.search(part) or not NEG.search(part)):
             out.append(part)
     return out
 

@@ -136,7 +136,7 @@
           "</ul></div>";
       } else if (ver.checked > 0) {
         v.innerHTML = '<span class="badge badge-ok">' + svg("check").replace("<svg", '<svg width="14" height="14"') + "Kaynaklarla kontrol edildi</span>";
-      } else v.hidden = true;
+      } else v.innerHTML = '<span class="badge badge-neutral">Bu cevap kaynaklarla kontrol edilemedi</span>';
     } else v.hidden = true;
 
     const src = el.querySelector(".sources");
